@@ -23,7 +23,7 @@ jobs:
           }
           EXP = {"main.py": 19057, "config.json": 3796, "README.md": 13756,
                  "barbell.py": 10452, "report.py": 27943,
-                 "barbell.md": 1905, "barbell.csv": 686}
+                 "barbell.md": 1905, "barbell.csv": 691}
           os.makedirs("/tmp/u", exist_ok=True)
           for name, url in U.items():
               dst = os.path.join("/tmp/u", name)
