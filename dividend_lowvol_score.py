@@ -14,7 +14,7 @@ import sys
 import time
 from datetime import datetime, timedelta
 
-from dlv import backtest as bt
+from dlv import backtest as bt, barbell
 from dlv import feed, model, pit, pitbt, pxfix, report, upgrade
 from dlv.action import action_of
 
@@ -307,6 +307,25 @@ def main():
         errors.append("最新交易日 {} 与运行日 {} 不一致（非交易日或数据延迟）".format(
             data_date, now.strftime("%Y-%m-%d")))
 
+    barbell_plan, style_by_date = None, {}
+    try:
+        amt = float((cfg.get("barbell") or {}).get("monthly_amount", 1000))
+        ok = [rows[-1]["score"] for _, rows in all_series if rows[-1]["score"] is not None]
+        pct = None
+        for _, rows in all_series:
+            v = (rows[-1].get("sub") or {}).get("style_rel")
+            if v is not None:
+                pct = v
+                break
+        barbell_plan = barbell.plan(sum(ok) / len(ok) if ok else None, pct, amt, tiers)
+        for r in all_series[0][1]:
+            v = (r.get("sub") or {}).get("style_rel")
+            if v is not None:
+                style_by_date[r["date"]] = v
+    except Exception as exc:
+        errors.append("哑铃定投指令生成失败：{}".format(exc))
+        print("[WARN] 定投指令失败：{}".format(exc), file=sys.stderr, flush=True)
+
     scores = report.write_csv(ROOT, all_series, cfg["rating_bands"], windows["backfill_days"])
     report.write_snapshot(ROOT, payload, data_date, run_at)
 
@@ -317,7 +336,8 @@ def main():
     cov_lines = coverage_lines(etf_states)
     if len(all_series) >= 2:
         try:
-            report.write_log(ROOT, all_series, merged_alerts, data_date, run_at, errors, cov_lines, etf_states)
+            report.write_log(ROOT, all_series, merged_alerts, data_date, run_at, errors,
+                             cov_lines, etf_states, barbell_plan=barbell_plan)
         except Exception as exc:
             errors.append("八节日志渲染失败：{}".format(exc))
             print("[WARN] 日志渲染失败：{}".format(exc), file=sys.stderr, flush=True)
@@ -350,6 +370,11 @@ def main():
             p3 = upgrade.write(ROOT, all_series, bars_map, bench, data_date,
                                cfg["rating_bands"], tiers)
             print("[OK] 升级检验 {}".format(os.path.relpath(p3, ROOT)), flush=True)
+            gb = pitbt.klines(barbell.GROWTH_SECID)
+            p4 = barbell.write(ROOT, all_series, tiers, gb,
+                               float((cfg.get("barbell") or {}).get("monthly_amount", 1000)),
+                               style_by_date, data_date, bars_map)
+            print("[OK] 哑铃定投回测 {}".format(os.path.relpath(p4, ROOT)), flush=True)
         except Exception as exc:
             errors.append("回测失败：{}".format(exc))
             print("[ERR] 回测 {}".format(exc), file=sys.stderr, flush=True)
