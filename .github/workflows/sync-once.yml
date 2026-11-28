@@ -10,23 +10,38 @@ jobs:
       - uses: actions/checkout@v4
       - name: fetch-and-commit
         run: |
-          mkdir -p /tmp/u
-          curl -sSL -o /tmp/u/main.py https://aka.doubaocdn.com/s/y2eXIfVdCz
-          curl -sSL -o /tmp/u/config.json https://aka.doubaocdn.com/s/JRsnuiAzMY
-          curl -sSL -o /tmp/u/README.md https://aka.doubaocdn.com/s/hGtwsEse6p
-          curl -sSL -o /tmp/u/barbell.py https://aka.doubaocdn.com/s/pdeOIGO2ob
-          curl -sSL -o /tmp/u/report.py https://aka.doubaocdn.com/s/jvdMTSaaKU
-          curl -sSL -o /tmp/u/barbell.md https://aka.doubaocdn.com/s/gslOGLmAOA
-          curl -sSL -o /tmp/u/barbell.csv https://aka.doubaocdn.com/s/TArgIwAvaP
-          wc -c /tmp/u/*
           python3 - <<'PY'
-          import os
-          exp = {"main.py": 19057, "config.json": 3796, "README.md": 13756,
+          import os, time, urllib.request
+          U = {
+            "main.py": "https://aka.doubaocdn.com/s/y2eXIfVdCz",
+            "config.json": "https://aka.doubaocdn.com/s/JRsnuiAzMY",
+            "README.md": "https://aka.doubaocdn.com/s/hGtwsEse6p",
+            "barbell.py": "https://aka.doubaocdn.com/s/pdeOIGO2ob",
+            "report.py": "https://aka.doubaocdn.com/s/jvdMTSaaKU",
+            "barbell.md": "https://aka.doubaocdn.com/s/gslOGLmAOA",
+            "barbell.csv": "https://aka.doubaocdn.com/s/TArgIwAvaP",
+          }
+          EXP = {"main.py": 19057, "config.json": 3796, "README.md": 13756,
                  "barbell.py": 10452, "report.py": 27943,
                  "barbell.md": 1905, "barbell.csv": 686}
-          for k, v in exp.items():
-              n = os.path.getsize(os.path.join("/tmp/u", k))
-              assert n == v, (k, n, v)
+          os.makedirs("/tmp/u", exist_ok=True)
+          for name, url in U.items():
+              dst = os.path.join("/tmp/u", name)
+              for attempt in range(6):
+                  try:
+                      with urllib.request.urlopen(url, timeout=60) as r:
+                          data = r.read()
+                      open(dst, "wb").write(data)
+                      if len(data) == EXP[name]:
+                          print(name, len(data), "ok")
+                          break
+                      print(name, len(data), "!= expected", EXP[name], "retry")
+                  except Exception as e:
+                      print(name, "err", e, "retry")
+                  time.sleep(3)
+              else:
+                  raise SystemExit("download failed: " + name)
+              assert os.path.getsize(dst) == EXP[name], name
           print("size ok")
           PY
           cp /tmp/u/main.py dividend_lowvol_score.py
