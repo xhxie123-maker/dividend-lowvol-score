@@ -15,7 +15,7 @@ FIELDS = ["date", "code", "short", "close", "score", "rating", "action", "covera
           "ttm_yield", "yield_avg3", "yield_pct5", "fwd_yield", "spread", "erp", "bond10y",
           "consec_years", "dps_growth", "div_cv", "payout", "fcf_cover", "roe", "roa",
           "ocf_np", "debt_ratio", "np_stab", "interest_cover", "pe", "pe_pct",
-          "score_pct", "state",
+          "score_pct", "state", "schema",
           "vol20", "vol60", "vol120", "vol250", "mdd250", "dd250", "downside250",
           "premium", "amount20_yi", "flow20", "flow_net", "mkt_vol", "crowding",
           "crowd_share", "crowd_pct", "style_ratio", "style_slope", "bond_chg60",
@@ -46,6 +46,7 @@ def row_to_dict(etf, r, bands, pct=None, band_label=None):
         "state": band_label or "—",
         "rating": band_label or "—",
         "action": "状态档（口径 v3，不给仓位百分比）" if r["score"] is not None else "—",
+        "schema": "v3",
         "coverage": round(r["coverage"], 3),
     }
     for k in ("div_attraction", "div_quality", "low_risk", "valuation", "financial", "market_env"):
@@ -96,6 +97,8 @@ def write_csv(root, all_series, bands, backfill):
     if fresh:
         cutoff = min(x[0] for x in fresh)
         old = [r for r in old if r["date"] < cutoff]
+    for r in old:
+        r.setdefault("schema", "v2")
     merged = list(old) + [{k: ("" if v is None else v) for k, v in row.items()} for _, _, row in fresh]
     merged.sort(key=lambda r: (r["date"], r["code"]))
     with open(path, "w", encoding="utf-8", newline="") as fh:
@@ -454,7 +457,9 @@ def write_dashboard(root, all_series, alerts_map, data_date, run_at, repo, score
         cells = []
         for etf, _ in all_series:
             v = next((x for x in scores if x["date"] == d and x["code"] == etf["code"]), None)
-            cells.append("<td>{}</td>".format("—" if not v else v["score"]))
+            spct = v.get("score_pct") if v else None
+            cells.append("<td>{}</td>".format("—" if not v else (
+                "{} ({:.0f}%)".format(v["score"], float(spct)) if spct not in (None, "") else v["score"])))
         hist.append("<tr><td>{}</td>{}</tr>".format(d, "".join(cells)))
     hist.append("</tbody></table>")
 

@@ -16,7 +16,7 @@ import csv
 import io
 import os
 
-from . import model, pit
+from . import model, pit, state
 from .upgrade import H, TRAIN_END, _bench, _fwd, _fwd_bench, _mean, factor_health
 
 
@@ -124,7 +124,8 @@ def write(root, series, bench, windows, data_date, gates_live):
                          [("不门控", set()), ("方案A（两段同负）", set(key_a)),
                           ("方案B（仅训练段，无前视）", set(key_b))])
 
-    L = ["# 因子门控体检（{}）".format(data_date), "",
+    fp = state.fingerprint(series, gates_live)
+    L = ["# 因子门控体检（{}）".format(data_date), "", state.fingerprint_line(fp, data_date), "",
          "目的：把「方向相反」或「无法验证」的子项从计分改为**观察项**（权重 0，数值照展示）。",
          "判定：非重叠 60 日前瞻，训练段 ≤ {}，样本外 ≥ 2025-01-01；多空 = 分数 ≥60 组 − <45 组的 60 日超额。".format(TRAIN_END),
          "原则：**只降权、不反向计分**。反向计分是用样本外噪声重新定号，属于过拟合。", "",

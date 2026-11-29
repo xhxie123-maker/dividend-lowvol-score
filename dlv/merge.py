@@ -9,7 +9,7 @@
 
 import os
 
-from dlv import gate, model
+from dlv import gate, model, state
 
 CLUSTERS = 0.90      # 合并阈值（|ρ| 达到即视为同一因子）
 HOT = 0.95           # 强重复阈值，用于敏感度对照
@@ -176,7 +176,8 @@ def write(root, series, bench, windows, data_date, gates_live):
     def p(x):
         return "—" if x is None else "{:+.2f}%".format(x * 100)
 
-    L = ["# 共线性子项合成实验（{}）".format(data_date), "",
+    fp = state.fingerprint(series, gates_live)
+    L = ["# 共线性子项合成实验（{}）".format(data_date), "", state.fingerprint_line(fp, data_date), "",
          "外部复核的第三条建议是「合成共线性因子」。这里先把同一维度内高相关（+ρ）的子项并成一簇，"
          "簇内取均值、簇权重取簇内均值——**一簇只投一票**，而不是把权重相加继续放大。", "",
          "## 一、合并簇（|ρ| ≥ {:.2f}，同向）".format(CLUSTERS), ""]

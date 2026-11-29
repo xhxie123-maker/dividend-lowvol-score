@@ -113,3 +113,17 @@ def lines(st, code):
         p, s["band"]["label"], (st.get("_rank") or {}).get("text", "—")),
         "弹药池：{}".format("开放" if s["ammo"] else "暂停（" + "；".join(s["ammo_why"]) + "）")]
     return out
+
+
+def fingerprint(all_series, gates=None, version="v3"):
+    """数据指纹：口径版本、样本区间与交易日数、观察项。报告里留这一行，云端与本地数值不一致时可先对指纹。"""
+    dates = sorted({r["date"] for _, rows in all_series for r in rows if r.get("score") is not None})
+    return {"version": version, "gates": sorted(gates or []),
+            "range": (dates[0], dates[-1]) if dates else (None, None), "n": len(dates)}
+
+
+def fingerprint_line(fp, data_date):
+    lo, hi = fp["range"]
+    return ("数据指纹：口径 {} · 样本区间 {} ~ {}（{} 个交易日）· 观察项 {} · 数据日期 {}".format(
+        fp["version"], lo or "—", hi or "—", fp["n"],
+        "、".join(fp["gates"]) or "无", data_date))

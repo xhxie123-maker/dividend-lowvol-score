@@ -70,7 +70,8 @@ def _drawdown_guard(rows):
 
 
 def write(root, all_series, data_date):
-    L = ["# 买入成本 KPI（{}）".format(data_date), "",
+    fp = state.fingerprint(all_series)
+    L = ["# 买入成本 KPI（{}）".format(data_date), "", state.fingerprint_line(fp, data_date), "",
          "口径：近 500 个交易日（约两年）。同样的钱，比**买入均价**，不比胜率——"
          "重叠样本算出来的「60 日胜率」不可信，均价是真金白银。", "",
          "| 标的 | 无脑月定投均价 | 分位触发均价 | 差 | 触发买入 / 放弃 |",

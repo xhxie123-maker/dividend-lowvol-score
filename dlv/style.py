@@ -14,7 +14,7 @@ import csv
 import io
 import os
 
-from . import model
+from . import model, state
 from .upgrade import H, TRAIN_END, _bench, _fwd, _fwd_bench, _mean
 
 # 候选：(键, 名称, 方向, 说明)
@@ -104,7 +104,8 @@ def write(root, all_series, bench, windows, data_date):
                        "train": tr, "oos": oo, "n_train": n_tr, "n_oos": n_oo,
                        "rho": rho, "n_rho": n_rho})
 
-    L = ["# 风格轮动候选变量检验（{}）".format(data_date), "",
+    fp = state.fingerprint(all_series)
+    L = ["# 风格轮动候选变量检验（{}）".format(data_date), "", state.fingerprint_line(fp, data_date), "",
          "外部复核的第二条建议是「加风格轮动变量」。这里不改权重、不改维度，先把候选变量按同一套口径体检，"
          "够格才谈进评分。", "",
          "口径：非重叠 60 日前瞻；训练段 ≤ {}，样本外 ≥ 2025-01-01；"
