@@ -1,0 +1,50 @@
+name: sync-merge
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch-and-commit
+        run: |
+          python3 - <<'PY'
+          import os, time, urllib.request
+          U = {
+            "merge.py": "https://aka.doubaocdn.com/s/t3oCCmApZK",
+            "main.py": "https://aka.doubaocdn.com/s/BEWxfSfVp5",
+            "README.md": "https://aka.doubaocdn.com/s/26qlOSWSdb",
+          }
+          EXP = {"merge.py": 10994, "main.py": 21255, "README.md": 20501}
+          os.makedirs("/tmp/u", exist_ok=True)
+          for name, url in U.items():
+              dst = os.path.join("/tmp/u", name)
+              for attempt in range(8):
+                  try:
+                      with urllib.request.urlopen(url, timeout=60) as r:
+                          data = r.read()
+                      open(dst, "wb").write(data)
+                      if len(data) == EXP[name]:
+                          print(name, len(data), "ok")
+                          break
+                      print(name, len(data), "!= expected", EXP[name], "retry")
+                  except Exception as e:
+                      print(name, "err", e, "retry")
+                  time.sleep(3)
+              else:
+                  raise SystemExit("download failed: " + name)
+              assert os.path.getsize(dst) == EXP[name], name
+          print("size ok")
+          PY
+          cp /tmp/u/merge.py dlv/merge.py
+          cp /tmp/u/main.py dividend_lowvol_score.py
+          cp /tmp/u/README.md README.md
+          python3 -m py_compile dividend_lowvol_score.py dlv/merge.py
+          git rm -q .github/workflows/sync-merge.yml
+          git config user.name "sync-bot"
+          git config user.email "sync@local"
+          git add -A
+          git commit -m "feat(merge): 共线性子项合成体检（ρ≥0.90/0.95 两档，连续加权多空做主判据），README 补风格观察与合并实验"
+          git push
