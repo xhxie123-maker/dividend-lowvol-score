@@ -7,6 +7,7 @@ import os
 from datetime import datetime
 
 from .action import CLS as TIER_CLS, action_of, band_text, legend_rows, tiers_of
+from . import state
 from .model import DIMENSIONS, STATUS_LABEL, clamp, num_fmt
 
 FIELDS = ["date", "code", "short", "close", "score", "rating", "action", "coverage",
@@ -14,6 +15,7 @@ FIELDS = ["date", "code", "short", "close", "score", "rating", "action", "covera
           "ttm_yield", "yield_avg3", "yield_pct5", "fwd_yield", "spread", "erp", "bond10y",
           "consec_years", "dps_growth", "div_cv", "payout", "fcf_cover", "roe", "roa",
           "ocf_np", "debt_ratio", "np_stab", "interest_cover", "pe", "pe_pct",
+          "score_pct", "state",
           "vol20", "vol60", "vol120", "vol250", "mdd250", "dd250", "downside250",
           "premium", "amount20_yi", "flow20", "flow_net", "mkt_vol", "crowding",
           "crowd_share", "crowd_pct", "style_ratio", "style_slope", "bond_chg60",
@@ -29,8 +31,7 @@ def pct_raw(x, nd=1):
     return "—" if x is None else "{:.{}f}%".format(x, nd)
 
 
-def row_to_dict(etf, r, bands):
-    from .model import rating_of
+def row_to_dict(etf, r, bands, pct=None, band_label=None):
     d = r["dim"]
     sub = r["sub"]
 
@@ -41,8 +42,10 @@ def row_to_dict(etf, r, bands):
         "date": r["date"], "code": etf["code"], "short": etf["short"],
         "close": round(r["close"], 3),
         "score": None if r["score"] is None else round(r["score"], 2),
-        "rating": rating_of(r["score"], bands)["label"] if r["score"] is not None else "—",
-        "action": action_of(r["score"], ACTIONS)["label"] if r["score"] is not None else "—",
+        "score_pct": None if pct is None else round(pct, 1),
+        "state": band_label or "—",
+        "rating": band_label or "—",
+        "action": "状态档（口径 v3，不给仓位百分比）" if r["score"] is not None else "—",
         "coverage": round(r["coverage"], 3),
     }
     for k in ("div_attraction", "div_quality", "low_risk", "valuation", "financial", "market_env"):
@@ -78,9 +81,14 @@ def write_csv(root, all_series, bands, backfill):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     fresh = []
     for etf, rows in all_series:
-        for r in rows[-backfill:]:
-            if r["score"] is not None:
-                fresh.append((r["date"], etf["code"], row_to_dict(etf, r, bands)))
+        n = len(rows)
+        for i in range(max(0, n - backfill), n):
+            r = rows[i]
+            if r["score"] is None:
+                continue
+            p = state.percentile(rows, i)
+            b = state.band3(p)
+            fresh.append((r["date"], etf["code"], row_to_dict(etf, r, bands, p, b["label"])))
     old = []
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8", newline="") as fh:
@@ -124,21 +132,39 @@ def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stat
     add("- 监测标的：{}".format("、".join("{} {}".format(e["short"], e["code"]) for e, _ in all_series)))
     add("- 评分体系：六维 100 分（股息吸引力 20 / 分红质量 20 / 低波动 20 / 估值 14 / 财务质量 14 / 市场环境 12，其中含「红利/成长相对强弱」3 分）")
     add()
-    add("## 一、评分总览")
+    add("## 一、当前状态（口径 v3）")
     add()
-    add("| 标的 | 代码 | 收盘价 | 综合评分 | 五档操作建议 | 较前一日 | 数据覆盖率 |")
-    add("| --- | --- | --- | --- | --- | --- | --- |")
+    add("| 标的 | 代码 | 收盘价 | 综合评分 | 同口径 3 年分位 | 三档 | 较前一日 | 数据覆盖率 |")
+    add("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    stt = state.build(all_series, alerts)
     for etf, rows in all_series:
         r = rows[-1]
         prev = [x for x in rows if x["score"] is not None][-2:]
         delta = None if len(prev) < 2 else prev[-1]["score"] - prev[-2]["score"]
-        add("| {} | {} | {} | {} | {} | {} | {:.0f}% |".format(
+        s = stt.get(etf["code"], {})
+        add("| {} | {} | {} | {} | {} | {} | {} | {:.0f}% |".format(
             etf["short"], etf["code"], num_fmt(r["close"], 3), num_fmt(r["score"], 1),
-            "—" if r["score"] is None else action_of(r["score"], ACTIONS)["label"],
+            "—" if s.get("pct") is None else "{:.0f}%".format(s["pct"]),
+            s.get("band", {}).get("label", "—"),
             "—" if delta is None else "{:+.1f}".format(delta), r["coverage"] * 100))
     add()
-    add("五档口径：{}（区间 / 档位），动作与仓位见第四节。".format(band_text(ACTIONS)))
-    add("五档评级（仅描述用）：85–100 非常有吸引力 / 70–84 较有吸引力 / 60–69 中性偏积极 / 40–59 中性偏谨慎 / 0–39 吸引力较低。")
+    for code in [e["code"] for e, _ in all_series]:
+        s = stt.get(code)
+        if not s:
+            continue
+        add("- **{}**：同口径 3 年分位 {}，{}（{}）。弹药池：{}".format(
+            s["short"],
+            "—" if s["pct"] is None else "{:.0f}%".format(s["pct"]),
+            s["band"]["label"], s["band"]["advice"],
+            "开放" if s["ammo"] else "暂停 —— " + "；".join(s["ammo_why"])))
+    rank = stt.get("_rank")
+    if rank:
+        add("- 横向排序：{}。".format(rank["text"]))
+    add()
+    add("口径说明：分数只描述**当期状态**（股息率、估值分位、分红连续性、波动与拥挤度），"
+        "不声称预测未来 60 日收益；对外主展示的是「同口径 3 年分位」，而不是绝对分，"
+        "所以改权重不会让分数虚涨（同一次重算覆盖全历史，分位天然可比）。三档按历史分位切："
+        "前 20% / 中间 60% / 后 20%。档位与仓位百分比不再显示，仓位只由「弹药池」二元开关决定。")
     add()
     if div_info:
         add("### 分红实况（真实派息，非估算）")
@@ -220,35 +246,35 @@ def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stat
     add("预警独立于综合分：综合分高不等于无风险，触发高等级预警时单独立项核查。")
     add()
 
-    add("## 四、五档操作建议")
+    add("## 四、状态与仓位开关（三档 + 二元）")
     add()
-    add("五档把综合评分换算成仓位纪律（末档 E 为强卖出信号），区间为 {}。".format(band_text(ACTIONS)))
+    add("五档（A–E）与「参考仓位 30–50%」这类写法已撤下：档位与收益不单调，五个档就是五个假精度。"
+        "现在只保留三档状态描述，仓位不进连续公式，只由「弹药池」一个二元开关决定。")
     add()
-    add("| 档位 | 分数区间 | 参考仓位 | 动作要点 |")
-    add("| --- | --- | --- | --- |")
-    for row in legend_rows(ACTIONS):
-        add("| {} | {} | {} | {} |".format(row["label"], row["range"], row["position"], row["action"]))
+    add("| 三档 | 分位区间 | 含义 |")
+    add("| --- | --- | --- |")
+    add("| 高位 | 分位 ≥ 80（前 20%） | 同口径下处于最有利区间，可作为加仓候选 |")
+    add("| 中位 | 20 < 分位 < 80（中间 60%） | 无优势，只在两只之间做取舍 |")
+    add("| 低位 | 分位 ≤ 20（后 20%） | 同口径下处于最差区间，不新增 |")
     add()
-    add("当前档位：")
+    add("弹药池触发规则：成交额占比分位 ≥ 85 → 暂停；250 日回撤深于 15% → 暂停；出现高风险预警 → 暂停。"
+        "三条都不触发才开放。")
     add()
     for etf, rows in all_series:
         r = rows[-1]
-        if r["score"] is None:
+        s = stt.get(etf["code"], {})
+        if not s or r["score"] is None:
             add("- {}（{}）：无评分".format(etf["short"], etf["code"]))
             continue
-        t = action_of(r["score"], ACTIONS)
-        add("- **{}（{}）**：综合评分 {} → {}，参考仓位 {}；{}".format(
-            etf["short"], etf["code"], num_fmt(r["score"], 1), t["label"], t["position"], t["action"]))
+        add("- **{}（{}）**：分位 {}，{}（{}）。弹药池 {}。".format(
+            etf["short"], etf["code"],
+            "—" if s["pct"] is None else "{:.0f}%".format(s["pct"]),
+            s["band"]["label"], s["band"]["advice"],
+            "开放" if s["ammo"] else "暂停 —— " + "；".join(s["ammo_why"])))
+        add("  当日可验证锚点：" + "｜".join("{} {}".format(k, v) for k, v in s["anchors"]))
     add()
-    add("调档规则：按「执行节奏」一节做**月频 + 迟滞带**评估，不做日频调仓（回测里日频的交易次数高一个量级、收益不占优）；A–D 档只调仓位，不改买卖时点；E 档为强卖出信号，一旦确认按动作要点降仓。")
-    add("回测提示：A–D 档位与未来收益并非严格单调（详见回测报告第二节），A–D 只做相邻档 ±20 个百分点的温和倾斜，不做反向操作；E 档阈值 35 来自操作语义而非回测最优点，样本少，结论只作方向参考。")
-    add()
-    add("### 执行节奏（回测支持）")
-    add()
-    add("- 评估频率：**月频**（每月首个交易日收盘后看一次），不按日跟分数调仓。")
-    add("- 迟滞带：升档需连续 2 期高于阈值 +3 分，降档需连续 2 期低于阈值 −3 分；最小持有 20 个交易日。")
-    add("- 依据：`backtest/upgrade.md` 第三节「纪律对照」（日频 / 周频 / 月频 × 迟滞带），日频的交易次数与成本高出一个量级而收益不占优；`backtest/execution.md` 是 T+1 开盘成交口径的复核。")
-    add("- 这层纪律不改因子、不加数据，只改交易规则，是目前唯一被自身回测明确支持的操作改进。")
+    add("调仓节奏：月频 + 迟滞带（升档需连续 2 期高于阈值 +3，降档需连续 2 期低于阈值 −3），最小持有 20 个交易日；"
+        "日频只用于看状态，不用于下单。口径冻结至 config.json 的 `freeze_until`，期间不调权重。")
     add()
 
     add("## 五、横向对比")
@@ -354,14 +380,13 @@ def sparkline(values, width=250, height=58, color="#0f766e"):
 
 
 def write_dashboard(root, all_series, alerts_map, data_date, run_at, repo, scores, coverage_stats):
-    from .model import rating_of
     path = os.path.join(root, "docs", "index.html")
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    stt = state.build(all_series, alerts_map)
     cards = []
     for etf, rows in all_series:
         r = rows[-1]
-        rating = rating_of(r["score"], BANDS) if r["score"] is not None else BANDS[-1]
-        tier = action_of(r["score"], ACTIONS)
+        s = stt.get(etf["code"], {})
         vals = [x["score"] for x in rows if x["score"] is not None][-30:]
         prev = [x for x in rows if x["score"] is not None][-2:]
         delta = None if len(prev) < 2 else prev[-1]["score"] - prev[-2]["score"]
@@ -376,27 +401,30 @@ def write_dashboard(root, all_series, alerts_map, data_date, run_at, repo, score
         al_html = "".join('<li class="al {cls}">{lv} · {t}</li>'.format(
             cls="hi" if a["level"] == "高" else ("mid" if a["level"] == "中" else "lo"),
             lv=a["level"], t=a["title"]) for a in al)
-        lab = tier["label"] if tier else "—"
-        cls = TIER_CLS.get(tier["key"] if tier else "", "s3")
-        act = ("{}（参考仓位 {}）｜五档评级 {}".format(tier["action"], tier["position"], rating["label"])
-               if tier else "评分缺失，不给出操作建议")
+        lab = s.get("band", {}).get("label", "—")
+        cls = {"hi": "s1", "mid": "s2", "lo": "s4"}.get(s.get("band", {}).get("key"), "s3")
+        pctxt = "—" if s.get("pct") is None else "{:.0f}%".format(s["pct"])
+        act = "同口径 3 年分位 {} · {}。弹药池 {}".format(
+            pctxt, s.get("band", {}).get("advice", "—"),
+            "开放" if s.get("ammo") else "暂停（" + "；".join(s.get("ammo_why") or []) + "）")
+        anch = "｜".join("{} {}".format(k, v) for k, v in (s.get("anchors") or []))
         cards.append(
             '<section class="card"><header><div><h2>{short}</h2><p class="sub">{code} · {index}</p></div>'
             '<span class="badge {bc}">{lab}</span></header>'
-            '<div class="score-row"><div class="score">{sc}</div><div class="score-meta">'
+            '<div class="score-row"><div class="score">{sc}<i class="pct">{pc}</i></div><div class="score-meta">'
             '<span class="delta">较前一日 {d1}</span><span>收盘价 {close}</span>'
             '<span>覆盖率 {cov:.0f}% · 股息率 {dy}</span></div></div>'
             '<div class="spark-wrap">{spark}</div>'
             '<p class="spark-cap">近 {nd} 日评分区间 {lo} – {hi}（虚线为均值 {avg}）</p>'
-            '<p class="action">操作建议：{act}</p>'
+            '<p class="action">状态：{act}<br><span class="anch">当日锚点：{anch}</span></p>'
             '<div class="dims">{bars}</div>'
             '<ul class="alerts">{al}</ul></section>'.format(
                 short=etf["short"], code=etf["code"], index=etf["index"],
-                bc=cls, lab=lab, sc=num_fmt(r["score"], 1),
+                bc=cls, lab=lab, sc=num_fmt(r["score"], 1), pc=pctxt,
                 d1="—" if delta is None else "{:+.1f}".format(delta),
                 close=num_fmt(r["close"], 3), cov=r["coverage"] * 100, dy=pct(r["ttm_yield"], 1),
                 spark=sparkline(vals), nd=len(vals), lo=num_fmt(min(vals), 1), hi=num_fmt(max(vals), 1),
-                avg=num_fmt(sum(vals) / len(vals), 1), act=act,
+                avg=num_fmt(sum(vals) / len(vals), 1), act=act, anch=anch,
                 bars="".join(dims), al=al_html))
     names = [e["short"] for e, _ in all_series]
     comp = ['<table class="tbl"><thead><tr><th>维度</th><th>权重</th>' +
@@ -411,11 +439,13 @@ def write_dashboard(root, all_series, alerts_map, data_date, run_at, repo, score
                 "".join('<td>{}</td>'.format(num_fmt(rows[-1]["score"], 1)) for _, rows in all_series) +
                 "</tr></tbody></table>")
 
-    legend = ['<table class="tbl small"><thead><tr><th>档位</th><th>分数区间</th><th>参考仓位</th><th>动作要点</th></tr></thead><tbody>']
-    for row in legend_rows(ACTIONS):
-        legend.append('<tr><td>{}</td><td>{}</td><td>{}</td><td class="txt">{}</td></tr>'.format(
-            row["label"], row["range"], row["position"], row["action"]))
-    legend.append("</tbody></table>")
+    legend = ['<table class="tbl small"><thead><tr><th>三档</th><th>分位区间</th><th>含义</th></tr></thead><tbody>'
+              '<tr><td>高位</td><td>≥ 80（前 20%）</td><td class="txt">同口径最有利区间，可作加仓候选</td></tr>'
+              '<tr><td>中位</td><td>20–80（中间 60%）</td><td class="txt">无优势，只在两只之间取舍</td></tr>'
+              '<tr><td>低位</td><td>≤ 20（后 20%）</td><td class="txt">同口径最差区间，不新增</td></tr>'
+              '</tbody></table>'
+              '<p class="cap">弹药池（二元）：成交额占比分位 ≥ 85、或 250 日回撤深于 15%、或出现高风险预警 → 暂停；'
+              '三条均不触发才开放。仓位百分比不再展示。</p>']
 
     dates = sorted({r["date"] for r in scores})[-30:]
     hist = ['<table class="tbl small"><thead><tr><th>交易日</th>' +
@@ -424,8 +454,7 @@ def write_dashboard(root, all_series, alerts_map, data_date, run_at, repo, score
         cells = []
         for etf, _ in all_series:
             v = next((x for x in scores if x["date"] == d and x["code"] == etf["code"]), None)
-            cells.append("<td>{}</td>".format("—" if not v else "{} ({})".format(
-                v["score"], v.get("action") or v.get("rating") or "—")))
+            cells.append("<td>{}</td>".format("—" if not v else v["score"]))
         hist.append("<tr><td>{}</td>{}</tr>".format(d, "".join(cells)))
     hist.append("</tbody></table>")
 
@@ -450,7 +479,7 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>红利低波 ETF 监测评分 · {{DATA_DATE}}</title>
+<title>红利低波 ETF 当前状态 · {{DATA_DATE}}</title>
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f7f6f2;--teal:#0f766e}
 *{box-sizing:border-box}
@@ -469,6 +498,9 @@ h1{font-size:24px;margin:0 0 6px}
 .s1{background:#fee2e2;color:#991b1b}
 .score-row{display:flex;align-items:flex-end;gap:14px;margin:12px 0 2px}
 .score{font-size:44px;font-weight:700;color:var(--teal);line-height:1}
+.score .pct{font-style:normal;font-size:13px;font-weight:600;color:var(--muted);margin-left:8px}
+.anch{color:#475569;font-size:12px}
+.cap{color:var(--muted);font-size:12px;margin:6px 0 0}
 .score-meta{display:flex;flex-direction:column;font-size:12px;color:var(--muted)}
 .delta{color:var(--ink);font-weight:600}
 .spark-wrap{margin:6px 0 0}
@@ -500,12 +532,12 @@ h3{font-size:15px;margin:26px 0 10px}
 </head>
 <body>
 <div class="wrap">
-<h1>红利低波 ETF 监测评分</h1>
-<p class="meta">数据日期 {{DATA_DATE}} · 生成时间 {{RUN_AT}}（北京时间） · 每交易日收盘后（北京 16:20）自动更新</p>
+<h1>红利低波 ETF 当前状态 · 同口径分位 · 横向排序</h1>
+<p class="meta">数据日期 {{DATA_DATE}} · 生成时间 {{RUN_AT}}（北京时间） · 每交易日收盘后（北京 16:20）自动更新 · 口径 v3（冻结期内不调权重）</p>
 <div class="cards">{{CARDS}}</div>
-<h3>六维横向对比</h3>
+<h3>六维横向对比（谁更值得配）</h3>
 {{COMP}}
-<h3>五档操作建议</h3>
+<h3>三档与弹药池开关</h3>
 {{LEGEND}}
 <h3>近 30 个交易日评分</h3>
 {{HIST}}
@@ -513,7 +545,7 @@ h3{font-size:15px;margin:26px 0 10px}
 <div class="box"><ul>{{SRC}}</ul></div>
 <h3>日志存档</h3>
 <div class="box"><ul>{{LOGS}}</ul></div>
-<p class="note">评分体系：股息吸引力 20 / 分红质量与可持续性 20 / 低波动与风险控制 20 / 估值合理性 14 / 盈利与财务质量 14 / 市场环境与资金趋势 12（含「红利/成长相对强弱」3 分，分位 > 85 封顶 40 的拥挤闸），子项统一用窗口内百分位排名标准化。综合评分按五档换算成仓位纪律（A ≥70 / B 60–69 / C 45–59 / D 35–44 / E <35），末档 E 为强卖出信号，A–D 只调仓位、不是买卖信号。数据全部来自公开免费接口（东财行情与净值、中证指数估值、东财成分股财务、国债收益率报表）；成分股财务为前十大持仓加权代理，PB 分位无免费日频源未接入。风险预警独立于综合分。评分为配置吸引力排序工具，不构成投资建议。源码、回测与逐日日志：<a href="https://github.com/{{REPO}}">github.com/{{REPO}}</a></p>
+<p class="note">评分为**状态描述**，不预测未来收益。体系：股息吸引力 20 / 分红质量 20 / 低波动 20 / 估值 14（仅作横向比较，PB 分位已撤）/ 盈利与财务质量 14 / 市场环境 12；子项统一用窗口内百分位标准化。对外主展示「同口径 3 年历史分位」（同一次重算覆盖全历史，改权重不会让分数虚涨），三档按分位切前 20% / 中间 60% / 后 20%，仓位不由分数连续决定，只由弹药池二元开关（拥挤度分位 ≥85、250 日回撤 >15%、高风险预警）决定。数据全部来自公开免费接口；成分股财务为前十大持仓加权代理。风险预警独立于评分。不构成投资建议。源码、回测与逐日日志：<a href="https://github.com/{{REPO}}">github.com/{{REPO}}</a></p>
 </div>
 </body>
 </html>

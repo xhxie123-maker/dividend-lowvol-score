@@ -18,6 +18,7 @@ from dlv import backtest as bt
 from dlv import ext, feed, gate, model, pit, pitbt, pxfix, report, upgrade
 from dlv import style as stylebt
 from dlv import merge as mergebt
+from dlv import cost as costbt
 from dlv.action import action_of
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -412,6 +413,8 @@ def main():
             print("[OK] 风格轮动检验 {}".format(os.path.relpath(p5, ROOT)), flush=True)
             p6, _ = mergebt.write(ROOT, all_series, bench, windows, data_date, gates)
             print("[OK] 共线性合成检验 {}".format(os.path.relpath(p6, ROOT)), flush=True)
+            p7 = costbt.write(ROOT, all_series, data_date)
+            print("[OK] 买入成本 KPI {}".format(os.path.relpath(p7, ROOT)), flush=True)
         except Exception as exc:
             errors.append("回测失败：{}".format(exc))
             print("[ERR] 回测 {}".format(exc), file=sys.stderr, flush=True)

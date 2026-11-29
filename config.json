@@ -112,10 +112,24 @@
   ],
   "bond_10y_yield": null,
   "model": {
+    "version": "v3",
+    "mode": "state",
+    "mode_note": "v3（2026-11-29 起）：不再用绝对分给仓位建议。对外只输出①同口径 3 年历史分位 + 三档（前 20%/中间 60%/后 20%）②两只横向排序③弹药池二元开关（拥挤度分位 ≥85 或 250 日回撤深于 15% 即暂停）。参考仓位百分比一律不显示。口径冻结至 freeze_until，期间不调权重。",
+    "freeze_until": "2027-05-31",
+    "band_cuts": {
+      "hi": 80,
+      "lo": 20,
+      "window": 750
+    },
+    "ammo_rules": {
+      "crowd_pct_cap": 85,
+      "dd250_limit": -0.15
+    },
     "gates": [
-      "flow"
+      "flow",
+      "pb_pct"
     ],
-    "gate_note": "flow：只有约 120 个交易日的订单流数据，非重叠 60 日后 0 样本，方向无法验证 → 降为观察项（权重 0）。其余方向相反的 5 项（mdd250/pb_pct/ocf_np/debt_ratio/style_rel）在方案 A 中可改善训练段，但方案 B 无前视版本样本外变差（-14.40%→-16.66%），故不上线，继续计分并在 factors.md 中披露。"
+    "gate_note": "flow：只有约 120 个交易日的订单流数据，非重叠 60 日后 0 样本，方向无法验证 → 降为观察项（权重 0）。pb_pct：两段体检均判方向相反，且估值维度是前十大持仓反算的代理值，撤掉比补数据便宜 → 权重 0（估值维度只用于两只横向比较）。其余方向相反的 4 项（mdd250/ocf_np/debt_ratio/style_rel）继续计分并在 factors.md 披露。"
   },
   "backtest": {
     "cost_one_way": 0.0005,
