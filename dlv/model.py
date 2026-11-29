@@ -58,7 +58,7 @@ DIMENSIONS = [
         ("rs", "红利低波相对强弱", 1.5, "live"),
         ("flow", "ETF 资金流向", 2, "live"),
         ("mkt_vol", "市场整体波动率", 2, "live"),
-        ("crowding", "红利风格拥挤度", 1.5, "proxy"),
+        ("crowding", "红利风格拥挤度", 1.5, "live"),
         ("style_rel", "红利/成长相对强弱", 3, "live"),
     ]),
 ]
@@ -350,6 +350,7 @@ def score_series(rows, windows):
     rs_series = col("excess120")
     style_series = col("style_rel")
     flow = col("flow20")
+    crowd_pct = [r.get("crowd_pct") for r in rows]
     crowd = [None if (r.get("amount20") is None or r.get("bench_amount20") in (None, 0))
              else r["amount20"] / r["bench_amount20"] for r in rows]
     bond = col("bond10y")
@@ -396,7 +397,9 @@ def score_series(rows, windows):
         sub["rs"] = pct_rank(rs_series, idx, win, 1, 120)
         sub["flow"] = pct_rank(flow, idx, win, 1, 60)
         sub["mkt_vol"] = pct_rank(mvol_series, idx, win, -1, 120)
-        sub["crowding"] = pct_rank(crowd, idx, win, -1, 120)
+        # 拥挤度：有市场级成交额占比分位就用它（真观测），否则退回 ETF 成交额比（代理）
+        sub["crowding"] = (100.0 - crowd_pct[idx] if crowd_pct[idx] is not None
+                           else pct_rank(crowd, idx, win, -1, 120))
         sub["style_rel"] = style_score(style_series, idx, win, windows)
 
         dims, cov, missing = {}, {}, []

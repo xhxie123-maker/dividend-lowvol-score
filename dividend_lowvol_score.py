@@ -230,6 +230,15 @@ def main():
         errors.append("红利/成长指数不可用，风格子项按缺失处理：{}".format(str(exc)[:100]))
         print("[WARN] 风格指数失败：{}".format(exc), file=sys.stderr, flush=True)
 
+    # 市场级拥挤度（免费源：中证指数成交额），算出滚动分位后按日期挂到每行
+    share_map, crowd_pct = {}, {}
+    try:
+        share_map = ext.crowding_share(ROOT)
+        crowd_pct = ext.share_pct(share_map)
+        print("[OK] 拥挤度观测 {} 个交易日".format(len(crowd_pct)), flush=True)
+    except Exception as exc:      # noqa: BLE001
+        print("[WARN] 拥挤度观测失败：{}".format(exc), file=sys.stderr, flush=True)
+
     all_series, payload, alerts_map, etf_states, bars_map = [], [], {}, [], {}
     for etf in cfg["etfs"]:
         try:
@@ -250,6 +259,9 @@ def main():
             for r in rows:
                 r["pb"] = pb_map.get(r["date"])
             pit.fix_dividends(rows, nav)
+            for r in rows:
+                r["crowd_share"] = share_map.get(r["date"])
+                r["crowd_pct"] = crowd_pct.get(r["date"])
             rows = model.score_series(rows, windows)
             pit.finalize(rows, windows)
             all_series.append((etf, rows))

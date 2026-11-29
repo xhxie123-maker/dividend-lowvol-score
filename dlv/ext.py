@@ -44,8 +44,12 @@ def _cache_path(root, *parts):
 
 
 # ---------------------------------------------------------------- 指数长历史
-def index_history(root, index_code, start_year=2015, refresh_days=7):
-    """按年抓中证指数行情，返回 [{date, close, peg, cons, turnover}]（升序）。"""
+def index_history(root, index_code, start_year=2015, refresh_days=3):
+    """按年增量抓中证指数行情，返回 [{date, close, peg, cons, turnover}]（升序）。
+
+    增量策略：历史年度只要有 200 条以上就不再重抓，当年每次补抓（覆盖当日最新）。
+    单次超时 25s、不重试；抓取失败保留已有缓存，返回 (rows, note)。
+    """
     cache = _cache_path(root, "index_{}.json".format(index_code))
     old = {}
     if os.path.exists(cache):
@@ -54,40 +58,38 @@ def index_history(root, index_code, start_year=2015, refresh_days=7):
                 old = json.load(fh)
         except Exception:
             old = {}
-    stamp = old.get("_fetched", "")
-    fresh = False
-    if stamp:
+    rows = {r["date"]: r for r in (old.get("rows") or [])}
+    now = datetime.now(CST)
+    have = {}
+    for d in rows:
+        have[d[:4]] = have.get(d[:4], 0) + 1
+    fetch_years = [y for y in range(start_year, now.year + 1)
+                   if y == now.year or have.get(str(y), 0) < 200]
+    fetched_ok, failed = 0, 0
+    for y in fetch_years:
+        s8 = "%d0101" % y
+        e8 = now.strftime("%Y%m%d") if y == now.year else "%d1231" % y
         try:
-            fresh = (datetime.now(CST) - datetime.strptime(stamp, "%Y-%m-%d")) < timedelta(days=refresh_days)
-        except Exception:
-            fresh = False
-    rows = {r["date"]: r for r in old.get("rows", [])} if old.get("rows") else {}
-    if not fresh:
-        now = datetime.now(CST)
-        for y in range(start_year, now.year + 1):
-            s, e = "%d0101" % y, "%d1231" % min(y, now.year)
-            if y == now.year:
-                e = now.strftime("%Y%m%d")
-            try:
-                txt = _get("{}?indexCode={}&startDate={}&endDate={}".format(CS_PERF, index_code, s, e))
-                for r in (json.loads(txt).get("data") or []):
-                    d = (r.get("tradeDate") or "")[:8]
-                    if len(d) != 8:
-                        continue
-                    rows["{}-{}-{}".format(d[:4], d[4:6], d[6:])] = {
-                        "date": "{}-{}-{}".format(d[:4], d[4:6], d[6:]),
-                        "close": r.get("close"),
-                        "peg": r.get("peg"),
-                        "cons": r.get("consNumber"),
-                        "turnover": r.get("tradingValue"),
-                    }
-            except Exception:      # noqa: BLE001
-                pass
-            time.sleep(0.8)
+            txt = _get("{}?indexCode={}&startDate={}&endDate={}".format(CS_PERF, index_code, s8, e8),
+                       timeout=25, tries=1)
+            for r in (json.loads(txt).get("data") or []):
+                d = (r.get("tradeDate") or "")[:8]
+                if len(d) != 8:
+                    continue
+                key = "{}-{}-{}".format(d[:4], d[4:6], d[6:])
+                rows[key] = {"date": key, "close": r.get("close"), "peg": r.get("peg"),
+                             "cons": r.get("consNumber"), "turnover": r.get("tradingValue")}
+            fetched_ok += 1
+        except Exception:      # noqa: BLE001
+            failed += 1
+        time.sleep(0.6)
+    if fetched_ok:
         with open(cache, "w", encoding="utf-8") as fh:
-            json.dump({"_fetched": datetime.now(CST).strftime("%Y-%m-%d"), "rows": list(rows.values())}, fh)
+            json.dump({"_fetched": now.strftime("%Y-%m-%d"), "rows": list(rows.values())}, fh)
     out = [rows[k] for k in sorted(rows)]
-    note = "live csindex" if not fresh else "cache csindex"
+    note = "live csindex +{}y".format(fetched_ok) if fetched_ok else "cache csindex"
+    if failed:
+        note += "（{} 个年度抓取失败）".format(failed)
     return out, note
 
 
@@ -102,7 +104,7 @@ def etf_dividends(root, code, refresh_days=7):
         try:
             with open(cache, "r", encoding="utf-8") as fh:
                 blob = json.load(fh)
-            if (datetime.now(CST) - datetime.strptime(blob.get("_fetched", "1970-01-01"), "%Y-%m-%d")
+            if (datetime.now(CST).replace(tzinfo=None) - datetime.strptime(blob.get("_fetched", "1970-01-01"), "%Y-%m-%d")
                     ).days < refresh_days:
                 return blob["rows"], "cache ttjj"
         except Exception:
@@ -142,7 +144,7 @@ def tracking_index(root, code, refresh_days=30):
         try:
             with open(cache, "r", encoding="utf-8") as fh:
                 blob = json.load(fh)
-            if (datetime.now(CST) - datetime.strptime(blob.get("_fetched", "1970-01-01"), "%Y-%m-%d")
+            if (datetime.now(CST).replace(tzinfo=None) - datetime.strptime(blob.get("_fetched", "1970-01-01"), "%Y-%m-%d")
                     ).days < refresh_days:
                 return blob.get("name", ""), "cache ttjj"
         except Exception:
@@ -300,3 +302,34 @@ def write_index10y(root):
                         s["cur_pe"], s["cur_pct"], mean(s["lo"]), mean(s["hi"]),
                         len(s["lo"]), len(s["hi"])])
     return p_md, notes
+
+# ------------------------------------------------- 市场级拥挤度（成交额占比）
+def crowding_share(root, index_code="H30269", market_code="000985", start_year=2015):
+    """红利低波指数成交额 / 中证全指成交额，返回 {date: share}。
+
+    这是市场级真观测：分母用全 A 口径（中证全指 000985），不再用两只 ETF 自己的
+    成交额比值（那个只反映 ETF 自身活跃度，不是风格拥挤）。
+    """
+    a, _ = index_history(root, index_code, start_year)
+    b, _ = index_history(root, market_code, start_year)
+    tv_a = {r["date"]: r["turnover"] for r in a if r.get("turnover")}
+    tv_b = {r["date"]: r["turnover"] for r in b if r.get("turnover")}
+    out = {}
+    for d, v in tv_a.items():
+        m = tv_b.get(d)
+        if m and m > 0:
+            out[d] = float(v) / float(m)
+    return out
+
+
+def share_pct(share, window=1250, min_obs=250):
+    """滚动分位（只用当日及之前 window 个观测），返回 {date: 0–100 分位}。"""
+    dates = sorted(share)
+    out = {}
+    for i, d in enumerate(dates):
+        seg = [share[x] for x in dates[max(0, i - window + 1):i + 1]]
+        if len(seg) < min_obs:
+            continue
+        cur = share[d]
+        out[d] = 100.0 * sum(1 for v in seg if v <= cur) / len(seg)
+    return out
