@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-11-29 11:46",
+  "run_at": "2026-11-29 13:15",
   "data_date": "2026-11-27",
   "etfs": [
     {
@@ -7,9 +7,9 @@
       "name": "南方标普中国A股大盘红利低波50ETF",
       "short": "南方红利低波",
       "index": "标普中国A股大盘红利低波50指数",
-      "score": 53.4,
+      "score": 53.49,
       "rating": "中性偏谨慎",
-      "coverage": 0.96,
+      "coverage": 0.98,
       "data_date": "2026-11-27",
       "holdings": {
         "quarter": "2026Q3",
@@ -242,8 +242,8 @@
           "key": "market_env",
           "name": "市场环境与资金趋势",
           "weight": 12,
-          "score": 61.81,
-          "coverage": 0.833,
+          "score": 62.51,
+          "coverage": 1.0,
           "subs": [
             {
               "key": "bond10y",
@@ -263,8 +263,8 @@
               "key": "flow",
               "name": "ETF 资金流向",
               "weight": 2,
-              "status": "missing",
-              "score": null
+              "status": "proxy",
+              "score": 66.04
             },
             {
               "key": "mkt_vol",
@@ -326,7 +326,8 @@
         "excess120": 0.26198,
         "style_rel": 0.068764,
         "shares": 13652335104.0,
-        "flow20": null,
+        "flow_net": -27404990.0,
+        "flow20": 0.001496,
         "pe": 13.628875,
         "fin_roe": 9.997321,
         "fin_roa": 4.709599,
@@ -357,9 +358,9 @@
       "name": "易方达中证红利低波动ETF",
       "short": "易方达红利低波",
       "index": "中证红利低波动指数（H30269）",
-      "score": 61.99,
+      "score": 62.4,
       "rating": "中性偏积极",
-      "coverage": 0.96,
+      "coverage": 0.98,
       "data_date": "2026-11-27",
       "holdings": {
         "quarter": "2026Q3",
@@ -592,8 +593,8 @@
           "key": "market_env",
           "name": "市场环境与资金趋势",
           "weight": 12,
-          "score": 64.96,
-          "coverage": 0.833,
+          "score": 68.44,
+          "coverage": 1.0,
           "subs": [
             {
               "key": "bond10y",
@@ -613,8 +614,8 @@
               "key": "flow",
               "name": "ETF 资金流向",
               "weight": 2,
-              "status": "missing",
-              "score": null
+              "status": "proxy",
+              "score": 85.85
             },
             {
               "key": "mkt_vol",
@@ -676,7 +677,8 @@
         "excess120": 0.238899,
         "style_rel": 0.068764,
         "shares": 11417910016.0,
-        "flow20": null,
+        "flow_net": 1140471.0,
+        "flow20": 0.028734,
         "pe": 7.827312,
         "fin_roe": 9.619497,
         "fin_roa": 2.399279,
