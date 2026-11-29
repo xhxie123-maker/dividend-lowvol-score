@@ -1,0 +1,57 @@
+name: sync-fp
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch-and-commit
+        run: |
+          python3 - <<'PY'
+          import os, time, urllib.request
+          U = {
+            "state.py": "https://aka.doubaocdn.com/s/wmzcMRmgh8",
+            "gate.py": "https://aka.doubaocdn.com/s/uVQ1MDrcr3",
+            "style.py": "https://aka.doubaocdn.com/s/TvXfgeCSrU",
+            "merge.py": "https://aka.doubaocdn.com/s/48BsHGUb0m",
+            "cost.py": "https://aka.doubaocdn.com/s/1WDqNZRb1x",
+            "report.py": "https://aka.doubaocdn.com/s/mkA5AUYiOV",
+          }
+          EXP = {"state.py": 5927, "gate.py": 12356, "style.py": 9953,
+                 "merge.py": 11091, "cost.py": 5716, "report.py": 31599}
+          os.makedirs("/tmp/u", exist_ok=True)
+          for name, url in U.items():
+              dst = os.path.join("/tmp/u", name)
+              for attempt in range(8):
+                  try:
+                      with urllib.request.urlopen(url, timeout=60) as r:
+                          data = r.read()
+                      open(dst, "wb").write(data)
+                      if len(data) == EXP[name]:
+                          print(name, len(data), "ok")
+                          break
+                      print(name, len(data), "!= expected", EXP[name], "retry")
+                  except Exception as e:
+                      print(name, "err", e, "retry")
+                  time.sleep(3)
+              else:
+                  raise SystemExit("download failed: " + name)
+              assert os.path.getsize(dst) == EXP[name], name
+          print("size ok")
+          PY
+          cp /tmp/u/state.py dlv/state.py
+          cp /tmp/u/gate.py dlv/gate.py
+          cp /tmp/u/style.py dlv/style.py
+          cp /tmp/u/merge.py dlv/merge.py
+          cp /tmp/u/cost.py dlv/cost.py
+          cp /tmp/u/report.py dlv/report.py
+          python3 -m py_compile dividend_lowvol_score.py dlv/state.py dlv/gate.py dlv/style.py dlv/merge.py dlv/cost.py dlv/report.py
+          git rm -q .github/workflows/sync-fp.yml
+          git config user.name "sync-bot"
+          git config user.email "sync@local"
+          git add -A
+          git commit -m "chore(v3): 回测报告数据指纹 + CSV schema 口径标记 + 看板历史表分位列"
+          git push
