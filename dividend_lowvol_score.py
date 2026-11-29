@@ -38,7 +38,7 @@ def coverage_lines(etf_states):
         lines.append("{}：{} 个子项，已实现 {} / 代理 {} / 待接入 {}（{}）".format(
             etf["short"], total, real["live"], real["proxy"], real["missing"],
             "、".join(miss) or "无"))
-    lines.append("数据源：日线、净值与分红（东财基金 F10）、场内份额（东财行情）、"
+    lines.append("数据源：日线、净值与分红（东财基金 F10）、主力资金流向（东财资金流日 K，订单流口径）、"
                  "10Y 国债收益率（东财国债报表）、成分股财务与分红（东财 F10 报表）、"
                  "资本开支与经营现金流（新浪财经现金流量表），全部为公开免费接口。")
     lines.append("代理口径：成分股财务按前十大持仓加权，持仓按基金季报法定披露日切换（point-in-time）；"
@@ -247,6 +247,7 @@ def main():
             need_from = (now - timedelta(days=windows["nav_lookback_days"])).strftime("%Y-%m-%d")
             nav = _retry(fetcher.nav, etf["code"], need_from)
             shares = fetcher.shares(etf["code"], etf["secid"], bars[-1]["date"])
+            flow_map = _retry(fetcher.moneyflow, etf["code"], etf["secid"])
             cached = _retry(pit.holdings_history, fetcher, etf["code"])
             snaps = pit.snapshots(cached)
             hold = snaps[-1] if snaps else None
@@ -255,7 +256,8 @@ def main():
             pe_map = {d: rec["pe"] for d, rec in fin.items() if rec.get("pe")}
             pb_map = {d: rec["pb"] for d, rec in fin.items() if rec.get("pb")}
             rows = model.build_series(etf, bars, raw_bars, nav, shares, bench,
-                                      {"bond": bond, "pe": pe_map, "fin": fin, "style": style}, windows)
+                                      {"bond": bond, "pe": pe_map, "fin": fin,
+                                       "style": style, "flow": flow_map}, windows)
             for r in rows:
                 r["pb"] = pb_map.get(r["date"])
             pit.fix_dividends(rows, nav)

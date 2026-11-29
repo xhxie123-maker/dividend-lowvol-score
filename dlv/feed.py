@@ -31,6 +31,7 @@ KLINE_URL = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
 NAV_URL = "https://api.fund.eastmoney.com/f10/lsjz"
 QUOTE_URL = "https://push2.eastmoney.com/api/qt/stock/get"
 DC_URL = "https://datacenter-web.eastmoney.com/api/data/v1/get"
+FFLOW_URL = "https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
 CS_PERF = "https://www.csindex.com.cn/csindex-home/perf/index-perf"
 F10_URL = "https://fundf10.eastmoney.com/FundArchivesDatas.aspx"
 
@@ -186,6 +187,34 @@ class Fetcher(object):
         with open(path, "w", encoding="utf-8", newline="") as fh:
             w = csv.writer(fh)
             w.writerow(["date", "shares"])
+            for d in sorted(rows):
+                w.writerow([d, "" if rows[d] is None else rows[d]])
+        return rows
+
+    # ------------------------- 主力资金流向（订单流，代理申赎） -------------------------
+    def moneyflow(self, code, secid):
+        """东财资金流日 K：f52 = 主力（大单+超大单）净流入，元；接口仅回传约 120 个交易日。"""
+        path = os.path.join(self.cache_dir, "flow_{}.csv".format(code))
+        rows = {}
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8", newline="") as fh:
+                for row in csv.DictReader(fh):
+                    rows[row["date"]] = _f(row["main_net"])
+        if self.offline and rows:
+            return rows
+        try:
+            js = json.loads(http_get(FFLOW_URL, {"secid": secid, "fields1": "f1,f2,f3,f7",
+                                                 "fields2": "f51,f52,f53,f54,f55,f56",
+                                                 "klt": "101", "lmt": "120"}))
+            for line in (js.get("data") or {}).get("klines") or []:
+                f = line.split(",")
+                if len(f) >= 2:
+                    rows[f[0]] = _f(f[1])
+        except Exception as exc:      # noqa: BLE001
+            self.note("资金流向抓取失败 {}：{}".format(code, exc))
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["date", "main_net"])
             for d in sorted(rows):
                 w.writerow([d, "" if rows[d] is None else rows[d]])
         return rows

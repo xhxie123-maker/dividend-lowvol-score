@@ -282,6 +282,7 @@ def write_index10y(root):
     lines.append("| 指数 PB / 股息率 | 无官方序列 | csindex `index-perf` 只给 PE(peg)，PB 与股息率要付费终端 |")
     lines.append("| 全量成分权重 | 只有前十大 | csindex 权重接口 404、`cons.xls` 403，天天基金只公开前十大 |")
     lines.append("| ETF IOPV / 实时折溢价 | 无 | 东财 `f78` 对 ETF 返回 0；只能用「收盘价/单位净值−1」估算日频折溢价 |")
+    lines.append("| ETF 每日申赎份额 | 无日频，仅季度期末份额 | 交易所不公开历史份额；上交所 `commonQuery` 只回传当日快照且日期参数被忽略。资金流向子项改用东财订单流主力净流入代理（约 120 日，订单大小划分不等于真实申赎） |")
     lines.append("| 北向资金 | 停止披露 | 2024-08 起交易所不再逐日披露个股/板块口径 |")
     lines.append("")
     lines.append("已经补上的：ETF **真实分红明细**（天天基金基金档案，除息日 + 每 10 份派现，落盘 `data/ext/div_<code>.csv`）"

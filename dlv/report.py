@@ -15,7 +15,8 @@ FIELDS = ["date", "code", "short", "close", "score", "rating", "action", "covera
           "consec_years", "dps_growth", "div_cv", "payout", "fcf_cover", "roe", "roa",
           "ocf_np", "debt_ratio", "np_stab", "interest_cover", "pe", "pe_pct",
           "vol20", "vol60", "vol120", "vol250", "mdd250", "dd250", "downside250",
-          "premium", "amount20_yi", "flow20", "mkt_vol", "crowding", "r20", "r60"]
+          "premium", "amount20_yi", "flow20", "flow_net", "mkt_vol", "crowding",
+          "crowd_share", "crowd_pct", "r20", "r60"]
 
 
 def pct(x, nd=2):
@@ -59,9 +60,11 @@ def row_to_dict(etf, r, bands):
         "vol250": g(r["vol250"], 5), "mdd250": g(r["mdd250"], 5), "dd250": g(r["dd250"], 5),
         "downside250": g(r["downside250"], 5), "premium": g(r["premium"], 5),
         "amount20_yi": None if r["amount20"] is None else round(r["amount20"] / 1e8, 3),
-        "flow20": g(r["flow20"], 5), "mkt_vol": g(r["mkt_vol"], 5),
+        "flow20": g(r["flow20"], 5), "flow_net": g(r.get("flow_net"), 0),
+        "mkt_vol": g(r["mkt_vol"], 5),
         "crowding": None if r.get("amount20") is None or not r.get("bench_amount20")
         else round(r["amount20"] / r["bench_amount20"], 4),
+        "crowd_share": g(r.get("crowd_share"), 6), "crowd_pct": g(r.get("crowd_pct"), 1),
         "r20": g(r["r20"], 5), "r60": g(r["r60"], 5),
     })
     return out
@@ -183,9 +186,10 @@ def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stat
         add("- 年化波动：20 日 {} / 60 日 {} / 120 日 {} / 250 日 {}；250 日最大回撤 {}，距高点 {}，下行波动 {}".format(
             pct(r["vol20"]), pct(r["vol60"]), pct(r["vol120"]), pct(r["vol250"]),
             pct(r["mdd250"]), pct(r["dd250"]), pct(r["downside250"])))
-        add("- 20 日均成交 {} 亿元，ETF 份额 20 日变化 {}，拥挤度（成交额/沪深300）{}".format(
+        add("- 20 日均成交 {} 亿元，20 日主力净流入/成交额 {}；拥挤度：红利低波/全指成交额占比 {}（{} 分位）".format(
             num_fmt(None if r["amount20"] is None else r["amount20"] / 1e8, 2),
-            pct(r["flow20"]), num_fmt(row_to_dict(etf, r, BANDS)["crowding"], 4)))
+            pct(r["flow20"]),
+            pct(r.get("crowd_share")), num_fmt(r.get("crowd_pct"), 1)))
         add()
         add("子项标准化得分（窗口内百分位 0–100）：")
         add()

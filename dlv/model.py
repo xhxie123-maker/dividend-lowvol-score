@@ -56,7 +56,7 @@ DIMENSIONS = [
     ("market_env", "市场环境与资金趋势", 12, [
         ("bond10y", "10 年期国债收益率", 2, "live"),
         ("rs", "红利低波相对强弱", 1.5, "live"),
-        ("flow", "ETF 资金流向", 2, "live"),
+        ("flow", "ETF 资金流向", 2, "proxy"),
         ("mkt_vol", "市场整体波动率", 2, "live"),
         ("crowding", "红利风格拥挤度", 1.5, "live"),
         ("style_rel", "红利/成长相对强弱", 3, "live"),
@@ -172,6 +172,7 @@ def build_series(etf, bars, raw_bars, nav, shares, bench, ext, windows):
     pe_map = ext.get("pe") or {}
     fin_map = ext.get("fin") or {}
     style_map = ext.get("style") or {}
+    flow_map = ext.get("flow") or {}
     style_dates = sorted(style_map)
     bench_map = {b["date"]: b["close"] for b in bench}
     bench_dates = sorted(bench_map)
@@ -230,10 +231,17 @@ def build_series(etf, bars, raw_bars, nav, shares, bench, ext, windows):
 
         sv = shares.get(d)
         row["shares"] = sv
+        row["flow_net"] = flow_map.get(d)
+        # 资金流向：20 日累计主力净流入 / 20 日成交额（订单流口径，代理真实申赎）。
+        # 免费源不披露 ETF 日频申赎份额，东财订单流只回传约 120 个交易日；
+        # 20 日窗口内至少 15 天有资金流数据才计算，避免缺测时用 0 凑数。
         row["flow20"] = None
-        if sv is not None and i >= 20 and shares.get(dates[i - 20]):
-            base = shares[dates[i - 20]]
-            row["flow20"] = (sv / base - 1.0) if base else None
+        if i >= 20:
+            seg = [flow_map.get(dates[j]) for j in range(i - 19, i + 1)]
+            have = [x for x in seg if x is not None]
+            amt = sum(amounts[i - 19:i + 1])
+            if amt > 0 and len(have) >= 15:
+                row["flow20"] = sum(have) / amt
 
         kp = bisect.bisect_right(pe_sorted, d) - 1
         row["pe"] = pe_map[pe_sorted[kp]] if kp >= 0 else None
