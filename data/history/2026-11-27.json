@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-11-29 16:02",
+  "run_at": "2026-11-29 16:53",
   "data_date": "2026-11-27",
   "etfs": [
     {
@@ -7,9 +7,9 @@
       "name": "南方标普中国A股大盘红利低波50ETF",
       "short": "南方红利低波",
       "index": "标普中国A股大盘红利低波50指数",
-      "score": 53.4,
+      "score": 52.64,
       "rating": "中性偏谨慎",
-      "coverage": 0.98,
+      "coverage": 0.979,
       "data_date": "2026-11-27",
       "holdings": {
         "quarter": "2026Q3",
@@ -161,7 +161,7 @@
           "key": "valuation",
           "name": "估值合理性",
           "weight": 14,
-          "score": 13.22,
+          "score": 7.78,
           "coverage": 1.0,
           "subs": [
             {
@@ -175,7 +175,7 @@
               "key": "pb_pct",
               "name": "PB 历史分位数（持仓加权）",
               "weight": 4,
-              "status": "live",
+              "status": "observe",
               "score": 26.8
             },
             {
@@ -299,7 +299,8 @@
         }
       ],
       "gated": [
-        "flow"
+        "flow",
+        "pb_pct"
       ],
       "metrics": {
         "date": "2026-11-27",
@@ -365,9 +366,9 @@
       "name": "易方达中证红利低波动ETF",
       "short": "易方达红利低波",
       "index": "中证红利低波动指数（H30269）",
-      "score": 61.99,
+      "score": 63.83,
       "rating": "中性偏积极",
-      "coverage": 0.98,
+      "coverage": 0.979,
       "data_date": "2026-11-27",
       "holdings": {
         "quarter": "2026Q3",
@@ -519,7 +520,7 @@
           "key": "valuation",
           "name": "估值合理性",
           "weight": 14,
-          "score": 63.73,
+          "score": 76.88,
           "coverage": 1.0,
           "subs": [
             {
@@ -533,7 +534,7 @@
               "key": "pb_pct",
               "name": "PB 历史分位数（持仓加权）",
               "weight": 4,
-              "status": "live",
+              "status": "observe",
               "score": 30.85
             },
             {
@@ -657,7 +658,8 @@
         }
       ],
       "gated": [
-        "flow"
+        "flow",
+        "pb_pct"
       ],
       "metrics": {
         "date": "2026-11-27",
