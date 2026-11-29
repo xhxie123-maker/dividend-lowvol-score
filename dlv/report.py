@@ -101,7 +101,8 @@ def write_snapshot(root, payload, data_date, run_at):
     return path
 
 
-def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stats, etf_states=None):
+def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stats,
+              etf_states=None, div_info=None):
     states_map = {etf["code"]: st for etf, st in (etf_states or [])}
     path = os.path.join(root, "logs", "{}.md".format(data_date))
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -133,6 +134,22 @@ def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stat
     add("五档口径：{}（区间 / 档位），动作与仓位见第四节。".format(band_text(ACTIONS)))
     add("五档评级（仅描述用）：85–100 非常有吸引力 / 70–84 较有吸引力 / 60–69 中性偏积极 / 40–59 中性偏谨慎 / 0–39 吸引力较低。")
     add()
+    if div_info:
+        add("### 分红实况（真实派息，非估算）")
+        add()
+        add("| 标的 | 近 12 个月派息（每 10 份） | 折算股息率 | 估算股息率 | 近 12 个月次数 | 跟踪标的 |")
+        add("| --- | --- | --- | --- | --- | --- |")
+        for d in div_info:
+            rate = None if not d.get("per10") or not d.get("close") else d["per10"] / 10.0 / d["close"]
+            add("| {} | {} 元 | {} | {} | {} 次 | {} |".format(
+                d["short"], num_fmt(d.get("per10"), 3),
+                "—" if rate is None else "{:.2f}%".format(rate * 100),
+                "—" if d.get("ttm_yield") is None else "{:.2f}%".format(d["ttm_yield"] * 100),
+                d.get("count", 0), d.get("track") or "—"))
+        add()
+        add("派息明细来自天天基金基金档案分红页（除息日 + 每 10 份派现），已落盘 `data/ext/div_<code>.csv`；"
+            "折算股息率＝派息/10/收盘价，是**实际到手**口径；两列一致说明与模型估算口径互相印证，出现差异时以折算值为准。")
+        add()
 
     add("## 二、六维拆解")
     add()

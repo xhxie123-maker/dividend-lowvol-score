@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timedelta
 
 from dlv import backtest as bt
-from dlv import feed, model, pit, pitbt, pxfix, report, upgrade
+from dlv import ext, feed, model, pit, pitbt, pxfix, report, upgrade
 from dlv.action import action_of
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -308,6 +308,26 @@ def main():
             data_date, now.strftime("%Y-%m-%d")))
 
     scores = report.write_csv(ROOT, all_series, cfg["rating_bands"], windows["backfill_days"])
+
+    # 真实分红观测（免费源：天天基金基金档案分红页）
+    div_info = []
+    for etf, rows in all_series:
+        try:
+            divs, dnote = ext.etf_dividends(ROOT, etf["code"])
+            track, tnote = ext.tracking_index(ROOT, etf["code"])
+            if divs:
+                ext.write_div_csv(ROOT, etf["code"], divs)
+            per10 = ext.ttm_dividend(divs, data_date)
+            div_info.append({
+                "short": etf["short"], "code": etf["code"], "per10": per10,
+                "close": rows[-1]["close"], "ttm_yield": rows[-1].get("ttm_yield"),
+                "count": sum(1 for d in divs if d["ex_date"] > (datetime.strptime(data_date, "%Y-%m-%d")
+                              - timedelta(days=365)).strftime("%Y-%m-%d")),
+                "track": track, "note": dnote,
+            })
+        except Exception as exc:      # noqa: BLE001
+            errors.append("分红观测失败 {}：{}".format(etf["code"], exc))
+
     report.write_snapshot(ROOT, payload, data_date, run_at)
 
     merged_alerts = []
@@ -317,7 +337,8 @@ def main():
     cov_lines = coverage_lines(etf_states)
     if len(all_series) >= 2:
         try:
-            report.write_log(ROOT, all_series, merged_alerts, data_date, run_at, errors, cov_lines, etf_states)
+            report.write_log(ROOT, all_series, merged_alerts, data_date, run_at, errors,
+                             cov_lines, etf_states, div_info=div_info)
         except Exception as exc:
             errors.append("八节日志渲染失败：{}".format(exc))
             print("[WARN] 日志渲染失败：{}".format(exc), file=sys.stderr, flush=True)
@@ -343,6 +364,11 @@ def main():
 
     if args.backtest:
         try:
+            try:
+                p10, n10 = ext.write_index10y(ROOT)
+                print("[OK] 十年指数检验 {}".format(os.path.relpath(p10, ROOT) if p10 else n10), flush=True)
+            except Exception as exc:      # noqa: BLE001
+                print("[WARN] 十年指数检验失败：{}".format(exc), file=sys.stderr, flush=True)
             path = bt.write(ROOT, all_series, bench, cfg["rating_bands"], data_date, tiers)[0]
             print("[OK] 回测报告 {}".format(os.path.relpath(path, ROOT)), flush=True)
             path2 = pitbt.write(ROOT, all_series, bars_map, bench, cfg["rating_bands"], data_date, tiers)

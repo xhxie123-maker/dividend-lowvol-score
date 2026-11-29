@@ -6,3 +6,4 @@ Thumbs.db
 backtest/samples.csv
 
 data/cache/pit/
+data/cache/ext/
