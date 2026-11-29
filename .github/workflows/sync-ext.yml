@@ -1,0 +1,65 @@
+name: sync-ext
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch-and-commit
+        run: |
+          python3 - <<'PY'
+          import os, time, urllib.request
+          U = {
+            "ext.py": "https://aka.doubaocdn.com/s/TLxMlQ1vCn",
+            "main.py": "https://aka.doubaocdn.com/s/n8NSR5NetG",
+            "report.py": "https://aka.doubaocdn.com/s/LJpo2UG0Bf",
+            "README.md": "https://aka.doubaocdn.com/s/7wFgU7KpfZ",
+            "gitignore": "https://aka.doubaocdn.com/s/81MWjQIAUB",
+            "index10y.md": "https://aka.doubaocdn.com/s/J0Udqd0B5V",
+            "index10y.csv": "https://aka.doubaocdn.com/s/tFFgZmgMi8",
+            "div_515450.csv": "https://aka.doubaocdn.com/s/QU53TaSoVm",
+            "div_563020.csv": "https://aka.doubaocdn.com/s/ld6IKm8gBk",
+          }
+          EXP = {"ext.py": 14669, "main.py": 19138, "report.py": 27861, "README.md": 14165,
+                 "gitignore": 101, "index10y.md": 3079, "index10y.csv": 363,
+                 "div_515450.csv": 298, "div_563020.csv": 303}
+          os.makedirs("/tmp/u", exist_ok=True)
+          for name, url in U.items():
+              dst = os.path.join("/tmp/u", name)
+              for attempt in range(8):
+                  try:
+                      with urllib.request.urlopen(url, timeout=60) as r:
+                          data = r.read()
+                      open(dst, "wb").write(data)
+                      if len(data) == EXP[name]:
+                          print(name, len(data), "ok")
+                          break
+                      print(name, len(data), "!= expected", EXP[name], "retry")
+                  except Exception as e:
+                      print(name, "err", e, "retry")
+                  time.sleep(3)
+              else:
+                  raise SystemExit("download failed: " + name)
+              assert os.path.getsize(dst) == EXP[name], name
+          print("size ok")
+          PY
+          cp /tmp/u/ext.py dlv/ext.py
+          cp /tmp/u/main.py dividend_lowvol_score.py
+          cp /tmp/u/report.py dlv/report.py
+          cp /tmp/u/README.md README.md
+          cp /tmp/u/gitignore .gitignore
+          cp /tmp/u/index10y.md backtest/index10y.md
+          cp /tmp/u/index10y.csv backtest/index10y.csv
+          mkdir -p data/ext
+          cp /tmp/u/div_515450.csv data/ext/div_515450.csv
+          cp /tmp/u/div_563020.csv data/ext/div_563020.csv
+          python3 -m py_compile dividend_lowvol_score.py dlv/ext.py dlv/report.py
+          git rm -q .github/workflows/sync-ext.yml
+          git config user.name "sync-bot"
+          git config user.email "sync@local"
+          git add -A
+          git commit -m "feat(data): 补真实分红明细与十年指数检验（中证/天天基金免费源）"
+          git push
