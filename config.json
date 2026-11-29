@@ -111,6 +111,12 @@
     }
   ],
   "bond_10y_yield": null,
+  "model": {
+    "gates": [
+      "flow"
+    ],
+    "gate_note": "flow：只有约 120 个交易日的订单流数据，非重叠 60 日后 0 样本，方向无法验证 → 降为观察项（权重 0）。其余方向相反的 5 项（mdd250/pb_pct/ocf_np/debt_ratio/style_rel）在方案 A 中可改善训练段，但方案 B 无前视版本样本外变差（-14.40%→-16.66%），故不上线，继续计分并在 factors.md 中披露。"
+  },
   "backtest": {
     "cost_one_way": 0.0005,
     "horizons": [

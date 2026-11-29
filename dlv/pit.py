@@ -502,9 +502,13 @@ def patch_dimensions():
             model.DIMENSIONS[i] = (key, name, dw, new)
 
 
-def finalize(rows, windows):
-    """PB 分位补算 + 总分/覆盖率重算（PB 由持仓加权 PB 序列得出）。"""
+def finalize(rows, windows, gates=None):
+    """PB 分位补算 + 总分/覆盖率重算（PB 由持仓加权 PB 序列得出）。
+
+    gates：观察项（权重 0），数值保留但不进分子也不进分母。
+    """
     win = windows["percentile_window"]
+    gates = set(gates or ())
     pb = [r.get("pb") for r in rows]
     has_pb = any(v is not None for v in pb)
     for i, r in enumerate(rows):
@@ -516,25 +520,29 @@ def finalize(rows, windows):
         for key, name, dw, subs in model.DIMENSIONS:
             tot_w, acc = 0.0, 0.0
             for sk, sn, sw, st in subs:
+                if sk in gates:
+                    continue
                 v = (r.get("sub") or {}).get(sk)
                 if v is None:
                     missing.append("{}.{}".format(key, sk))
                 else:
                     acc += sw * v
                     tot_w += sw
-            total_sub_w = sum(x[2] for x in subs)
-            cov[key] = tot_w / float(total_sub_w)
+            total_sub_w = sum(x[2] for x in subs if x[0] not in gates)
+            cov[key] = tot_w / float(total_sub_w) if total_sub_w else 0.0
             dims[key] = None if tot_w == 0 else acc / tot_w
         total_w = sum(dw for k, n, dw, s in model.DIMENSIONS if dims[k] is not None)
         total = sum(dw * dims[k] for k, n, dw, s in model.DIMENSIONS if dims[k] is not None)
         got_w = sum(sw for k, n, dw, subs in model.DIMENSIONS
-                    for sk, sn, sw, st in subs if (r.get("sub") or {}).get(sk) is not None)
-        all_w = sum(sw for k, n, dw, subs in model.DIMENSIONS for sk, sn, sw, st in subs)
+                    for sk, sn, sw, st in subs
+                    if sk not in gates and (r.get("sub") or {}).get(sk) is not None)
+        all_w = sum(sw for k, n, dw, subs in model.DIMENSIONS for sk, sn, sw, st in subs if sk not in gates)
         r["dim"] = dims
         r["dim_cov"] = cov
         r["score"] = None if total_w == 0 else total / total_w
-        r["coverage"] = got_w / float(all_w)
+        r["coverage"] = (got_w / float(all_w)) if all_w else None
         r["missing"] = missing
+        r["gated"] = sorted(gates)
     return rows
 
 

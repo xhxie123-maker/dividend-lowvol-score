@@ -63,7 +63,7 @@ DIMENSIONS = [
     ]),
 ]
 
-STATUS_LABEL = {"live": "已实现", "proxy": "代理", "missing": "待接入"}
+STATUS_LABEL = {"live": "已实现", "proxy": "代理", "missing": "待接入", "observe": "观察"}
 
 
 def num_fmt(x, nd=2):
@@ -337,9 +337,11 @@ def style_score(series, i, window, windows):
     return p
 
 
-def score_series(rows, windows):
+def score_series(rows, windows, gates=None):
+    """gates：子项键集合，命中即「观察项」——数值照算照展示，但不进分子/分母。"""
     win = windows["percentile_window"]
     short = windows["short_window"]
+    gates = set(gates or ())
 
     def col(k):
         return [r.get(k) for r in rows]
@@ -413,25 +415,31 @@ def score_series(rows, windows):
         dims, cov, missing = {}, {}, []
         for key, name, dw, subs in DIMENSIONS:
             tot_w, acc = 0.0, 0.0
+            base_w = sum(c[2] for c in subs if c[0] not in gates)
             for sk, sn, sw, st in subs:
+                if sk in gates:
+                    continue
                 v = sub.get(sk)
                 if v is None:
                     missing.append("{}.{}".format(key, sk))
                 else:
                     acc += sw * v
                     tot_w += sw
-            cov[key] = tot_w / float(sum(x[2] for x in subs))
+            cov[key] = (tot_w / float(base_w)) if base_w else 0.0
             dims[key] = None if tot_w == 0 else acc / tot_w
         total_w = sum(dw for k, n, dw, s in DIMENSIONS if dims[k] is not None)
         total = sum(dw * dims[k] for k, n, dw, s in DIMENSIONS if dims[k] is not None)
         got_w = sum(sw for k, n, dw, subs in DIMENSIONS
-                    for sk, sn, sw, st in subs if sub.get(sk) is not None)
+                    for sk, sn, sw, st in subs
+                    if sk not in gates and sub.get(sk) is not None)
+        base_all = sum(sw for k, n, dw, subs in DIMENSIONS for sk, sn, sw, st in subs if sk not in gates)
         r["sub"] = sub
         r["dim"] = dims
         r["dim_cov"] = cov
         r["score"] = None if total_w == 0 else total / total_w
-        r["coverage"] = got_w / 100.0
+        r["coverage"] = (got_w / float(base_all)) if base_all else None
         r["missing"] = missing
+        r["gated"] = sorted(gates)
     return rows
 
 

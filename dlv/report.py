@@ -193,12 +193,14 @@ def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stat
         add()
         add("子项标准化得分（窗口内百分位 0–100）：")
         add()
-        add("| 维度 | 子项 | 分值 | 得分 |")
-        add("| --- | --- | --- | --- |")
+        add("| 维度 | 子项 | 分值 | 得分 | 计分状态 |")
+        add("| --- | --- | --- | --- | --- |")
         for key, name, dw, subs in DIMENSIONS:
             for sk, sn, sw, st in subs:
                 v = r["sub"].get(sk)
-                add("| {} | {} | {} | {} |".format(name, sn, sw, "—" if v is None else num_fmt(v, 1)))
+                add("| {} | {} | {} | {} | {} |".format(
+                    name, sn, sw, "—" if v is None else num_fmt(v, 1),
+                    "观察（不计分）" if sk in (r.get("gated") or ()) else "计分"))
         add()
 
     add("## 三、风险预警")
@@ -231,8 +233,15 @@ def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stat
         add("- **{}（{}）**：综合评分 {} → {}，参考仓位 {}；{}".format(
             etf["short"], etf["code"], num_fmt(r["score"], 1), t["label"], t["position"], t["action"]))
     add()
-    add("调档规则：跨档且连续 5 个交易日维持新档位才执行，单日跳档视为噪声；A–D 档只调仓位，不改买卖时点；E 档为强卖出信号，一旦确认按动作要点降仓。")
+    add("调档规则：按「执行节奏」一节做**月频 + 迟滞带**评估，不做日频调仓（回测里日频的交易次数高一个量级、收益不占优）；A–D 档只调仓位，不改买卖时点；E 档为强卖出信号，一旦确认按动作要点降仓。")
     add("回测提示：A–D 档位与未来收益并非严格单调（详见回测报告第二节），A–D 只做相邻档 ±20 个百分点的温和倾斜，不做反向操作；E 档阈值 35 来自操作语义而非回测最优点，样本少，结论只作方向参考。")
+    add()
+    add("### 执行节奏（回测支持）")
+    add()
+    add("- 评估频率：**月频**（每月首个交易日收盘后看一次），不按日跟分数调仓。")
+    add("- 迟滞带：升档需连续 2 期高于阈值 +3 分，降档需连续 2 期低于阈值 −3 分；最小持有 20 个交易日。")
+    add("- 依据：`backtest/upgrade.md` 第三节「纪律对照」（日频 / 周频 / 月频 × 迟滞带），日频的交易次数与成本高出一个量级而收益不占优；`backtest/execution.md` 是 T+1 开盘成交口径的复核。")
+    add("- 这层纪律不改因子、不加数据，只改交易规则，是目前唯一被自身回测明确支持的操作改进。")
     add()
 
     add("## 五、横向对比")
@@ -257,10 +266,10 @@ def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stat
 
     add("## 六、指标覆盖与数据源")
     add()
-    add("| 标的 | 已实现 | 代理 | 待接入 | 待接入明细 |")
-    add("| --- | --- | --- | --- | --- |")
+    add("| 标的 | 已实现 | 代理 | 观察 | 待接入 | 待接入明细 |")
+    add("| --- | --- | --- | --- | --- | --- |")
     for etf, st_map in (etf_states or []):
-        cnt = {"live": 0, "proxy": 0, "missing": 0}
+        cnt = {"live": 0, "proxy": 0, "missing": 0, "observe": 0}
         miss = []
         for key, name, dw, subs in DIMENSIONS:
             for sk, sn, sw, s2 in subs:
@@ -268,8 +277,9 @@ def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stat
                 cnt[s] += 1
                 if s == "missing":
                     miss.append("{}·{}".format(name, sn))
-        add("| {} | {} | {} | {} | {} |".format(
-            etf["short"], cnt["live"], cnt["proxy"], cnt["missing"], "、".join(miss) or "无"))
+        add("| {} | {} | {} | {} | {} | {} |".format(
+            etf["short"], cnt["live"], cnt["proxy"], cnt["observe"], cnt["missing"],
+            "、".join(miss) or "无"))
     add()
     for line in coverage_stats:
         add("- {}".format(line))

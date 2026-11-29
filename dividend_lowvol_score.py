@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timedelta
 
 from dlv import backtest as bt
-from dlv import ext, feed, model, pit, pitbt, pxfix, report, upgrade
+from dlv import ext, feed, gate, model, pit, pitbt, pxfix, report, upgrade
 from dlv.action import action_of
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -30,14 +30,19 @@ def coverage_lines(etf_states):
     lines = []
     total = pit.sub_count()
     for etf, states in etf_states:
-        real = {st: 0 for st in ("live", "proxy", "missing")}
+        real = {st: 0 for st in ("live", "proxy", "missing", "observe")}
         for st in states.values():
             real[st] += 1
         miss = [sn for key, name, dw, subs in model.DIMENSIONS
                 for sk, sn, sw, s in subs if states.get((key, sk)) == "missing"]
-        lines.append("{}：{} 个子项，已实现 {} / 代理 {} / 待接入 {}（{}）".format(
-            etf["short"], total, real["live"], real["proxy"], real["missing"],
+        obs = [sn for key, name, dw, subs in model.DIMENSIONS
+               for sk, sn, sw, s in subs if states.get((key, sk)) == "observe"]
+        lines.append("{}：{} 个子项，已实现 {} / 代理 {} / 观察 {} / 待接入 {}（{}）".format(
+            etf["short"], total, real["live"], real["proxy"], real["observe"], real["missing"],
             "、".join(miss) or "无"))
+        if obs:
+            lines.append("{} 观察项（权重 0，只展示不计分）：{}".format(
+                etf["short"], "、".join(obs)))
     lines.append("数据源：日线、净值与分红（东财基金 F10）、主力资金流向（东财资金流日 K，订单流口径）、"
                  "10Y 国债收益率（东财国债报表）、成分股财务与分红（东财 F10 报表）、"
                  "资本开支与经营现金流（新浪财经现金流量表），全部为公开免费接口。")
@@ -206,6 +211,7 @@ def main():
     cfg = load_config()
     windows = cfg["windows"]
     tiers = cfg.get("action_tiers")
+    gates = set((cfg.get("model") or {}).get("gates") or [])
     pit.patch_dimensions()
     report.set_globals(cfg["rating_bands"], tiers)
     fetcher = feed.Fetcher(ROOT, offline=args.offline, refresh_days=args.refresh_days)
@@ -264,8 +270,8 @@ def main():
             for r in rows:
                 r["crowd_share"] = share_map.get(r["date"])
                 r["crowd_pct"] = crowd_pct.get(r["date"])
-            rows = model.score_series(rows, windows)
-            pit.finalize(rows, windows)
+            rows = model.score_series(rows, windows, gates)
+            pit.finalize(rows, windows, gates)
             all_series.append((etf, rows))
             bars_map[etf["code"]] = bars
             alerts_map[etf["code"]] = model.risk_alerts(rows)
@@ -273,7 +279,10 @@ def main():
             states = {}
             for key, name, dw, subs in model.DIMENSIONS:
                 for sk, sn, sw, st in subs:
-                    states[(key, sk)] = "missing" if last["sub"].get(sk) is None else st
+                    if sk in gates:
+                        states[(key, sk)] = "observe"
+                    else:
+                        states[(key, sk)] = "missing" if last["sub"].get(sk) is None else st
             if not pe_map:
                 states[("valuation", "pe_pct")] = "proxy"
             etf_states.append((etf, states))
@@ -300,6 +309,7 @@ def main():
                                          for sk, sn, sw, st in subs]}
                                for k, n, w, subs in model.DIMENSIONS],
                 "alerts": alerts_map[etf["code"]],
+                "gated": sorted(gates),
                 "metrics": {k: (round(v, 6) if isinstance(v, float) else v)
                             for k, v in last.items()
                             if k not in ("sub", "dim", "dim_cov", "score", "coverage", "missing", "snap")
@@ -390,6 +400,8 @@ def main():
             p3 = upgrade.write(ROOT, all_series, bars_map, bench, data_date,
                                cfg["rating_bands"], tiers)
             print("[OK] 升级检验 {}".format(os.path.relpath(p3, ROOT)), flush=True)
+            p4, _, _ = gate.write(ROOT, all_series, bench, windows, data_date, gates)
+            print("[OK] 因子门控体检 {}".format(os.path.relpath(p4, ROOT)), flush=True)
         except Exception as exc:
             errors.append("回测失败：{}".format(exc))
             print("[ERR] 回测 {}".format(exc), file=sys.stderr, flush=True)
