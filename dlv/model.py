@@ -154,6 +154,25 @@ def style_map(div_bars, grw_bars):
     return out
 
 
+def style_ratio(div_bars, grw_bars):
+    """红利/成长**比值水平**及其 60 日对数斜率（风格轮动的趋势项）。
+
+    返回 {date: (ratio, slope60)}。斜率 = ln(ratio_t / ratio_{t-60})，
+    正数表示红利相对走强。与 style_map 的超额差不同，这是「水平 + 斜率」，
+    能区分「红利强但已经在高位」和「红利刚转强」。
+    """
+    cd = {b["date"]: b["close"] for b in div_bars if b.get("close")}
+    cg = {b["date"]: b["close"] for b in grw_bars if b.get("close")}
+    common = sorted(set(cd) & set(cg))
+    out = {}
+    for i in range(60, len(common)):
+        d = common[i]
+        r = cd[d] / cg[d]
+        s = math.log(r / (cd[common[i - 60]] / cg[common[i - 60]]))
+        out[d] = (r, s)
+    return out
+
+
 def build_series(etf, bars, raw_bars, nav, shares, bench, ext, windows):
     """ext: {'bond': {date:yield}, 'pe': {date:pe}, 'fin': {date:{...}}}"""
     dates = [b["date"] for b in bars]
@@ -174,6 +193,8 @@ def build_series(etf, bars, raw_bars, nav, shares, bench, ext, windows):
     style_map = ext.get("style") or {}
     flow_map = ext.get("flow") or {}
     style_dates = sorted(style_map)
+    ratio_map = ext.get("style_ratio") or {}
+    ratio_dates = sorted(ratio_map)
     bench_map = {b["date"]: b["close"] for b in bench}
     bench_dates = sorted(bench_map)
     bench_amount = {b["date"]: b["amount"] for b in bench}
@@ -228,6 +249,24 @@ def build_series(etf, bars, raw_bars, nav, shares, bench, ext, windows):
                             else row["r120"] - row["bench_r120"])
         kn = bisect.bisect_right(style_dates, d) - 1
         row["style_rel"] = style_map[style_dates[kn]] if kn >= 0 else None
+
+        # 风格轮动的趋势项：比值水平与 60 日对数斜率（观察用，进不进评分由回测决定）
+        kr = bisect.bisect_right(ratio_dates, d) - 1
+        if kr >= 0:
+            row["style_ratio"], row["style_slope"] = ratio_map[ratio_dates[kr]]
+        else:
+            row["style_ratio"] = row["style_slope"] = None
+        # 成交额变化：20 日均额 / 60 日均额 − 1（资金活跃度变化，拥挤度的流量版本）
+        row["amount_chg"] = (row["amount20"] / (sum(amounts[i - 59:i + 1]) / 60.0) - 1.0) \
+            if (i >= 60 and row["amount20"] and sum(amounts[i - 59:i + 1])) else None
+        # 10Y 国债收益率 60 个交易日变化（bp）：利率下行（负）通常利多红利
+        row["bond_chg60"] = None
+        kc = bisect.bisect_right(bond_sorted, d) - 1
+        if kc >= 60:
+            old = bond_map[bond_sorted[kc - 60]]
+            new = bond_map[bond_sorted[kc]]
+            if old is not None and new is not None:
+                row["bond_chg60"] = (new - old) * 100.0
 
         sv = shares.get(d)
         row["shares"] = sv

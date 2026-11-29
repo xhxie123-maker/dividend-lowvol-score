@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 
 from dlv import backtest as bt
 from dlv import ext, feed, gate, model, pit, pitbt, pxfix, report, upgrade
+from dlv import style as stylebt
 from dlv.action import action_of
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -229,9 +230,12 @@ def main():
     if not bond:
         errors.append("10 年期国债收益率未取到，股债收益差与股权风险溢价按缺失处理")
     style = {}
+    ratio = {}
     try:
-        style = model.style_map(upgrade.index_klines("1.000922"),
-                                upgrade.index_klines("1.000918"))
+        div_bars = upgrade.index_klines("1.000922")
+        grw_bars = upgrade.index_klines("1.000918")
+        style = model.style_map(div_bars, grw_bars)
+        ratio = model.style_ratio(div_bars, grw_bars)
     except Exception as exc:
         errors.append("红利/成长指数不可用，风格子项按缺失处理：{}".format(str(exc)[:100]))
         print("[WARN] 风格指数失败：{}".format(exc), file=sys.stderr, flush=True)
@@ -263,7 +267,8 @@ def main():
             pb_map = {d: rec["pb"] for d, rec in fin.items() if rec.get("pb")}
             rows = model.build_series(etf, bars, raw_bars, nav, shares, bench,
                                       {"bond": bond, "pe": pe_map, "fin": fin,
-                                       "style": style, "flow": flow_map}, windows)
+                                       "style": style, "style_ratio": ratio,
+                                       "flow": flow_map}, windows)
             for r in rows:
                 r["pb"] = pb_map.get(r["date"])
             pit.fix_dividends(rows, nav)
@@ -402,6 +407,8 @@ def main():
             print("[OK] 升级检验 {}".format(os.path.relpath(p3, ROOT)), flush=True)
             p4, _, _ = gate.write(ROOT, all_series, bench, windows, data_date, gates)
             print("[OK] 因子门控体检 {}".format(os.path.relpath(p4, ROOT)), flush=True)
+            p5, _, _ = stylebt.write(ROOT, all_series, bench, windows, data_date)
+            print("[OK] 风格轮动检验 {}".format(os.path.relpath(p5, ROOT)), flush=True)
         except Exception as exc:
             errors.append("回测失败：{}".format(exc))
             print("[ERR] 回测 {}".format(exc), file=sys.stderr, flush=True)

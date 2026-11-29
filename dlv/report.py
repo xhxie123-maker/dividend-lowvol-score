@@ -16,7 +16,8 @@ FIELDS = ["date", "code", "short", "close", "score", "rating", "action", "covera
           "ocf_np", "debt_ratio", "np_stab", "interest_cover", "pe", "pe_pct",
           "vol20", "vol60", "vol120", "vol250", "mdd250", "dd250", "downside250",
           "premium", "amount20_yi", "flow20", "flow_net", "mkt_vol", "crowding",
-          "crowd_share", "crowd_pct", "r20", "r60"]
+          "crowd_share", "crowd_pct", "style_ratio", "style_slope", "bond_chg60",
+          "amount_chg", "r20", "r60"]
 
 
 def pct(x, nd=2):
@@ -65,6 +66,8 @@ def row_to_dict(etf, r, bands):
         "crowding": None if r.get("amount20") is None or not r.get("bench_amount20")
         else round(r["amount20"] / r["bench_amount20"], 4),
         "crowd_share": g(r.get("crowd_share"), 6), "crowd_pct": g(r.get("crowd_pct"), 1),
+        "style_ratio": g(r.get("style_ratio"), 5), "style_slope": g(r.get("style_slope"), 5),
+        "bond_chg60": g(r.get("bond_chg60"), 2), "amount_chg": g(r.get("amount_chg"), 5),
         "r20": g(r["r20"], 5), "r60": g(r["r60"], 5),
     })
     return out
@@ -190,6 +193,10 @@ def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stat
             num_fmt(None if r["amount20"] is None else r["amount20"] / 1e8, 2),
             pct(r["flow20"]),
             pct(r.get("crowd_share")), num_fmt(r.get("crowd_pct"), 1)))
+        add("- 风格轮动观察（暂不计分，依据 `backtest/style_rotation.md`）：红利/成长比值 {}，60 日斜率 {}；"
+            "10Y 国债 60 日变化 {}bp；成交额 20/60 变化 {}".format(
+                num_fmt(r.get("style_ratio"), 3), pct(r.get("style_slope")),
+                num_fmt(r.get("bond_chg60"), 1), pct(r.get("amount_chg"))))
         add()
         add("子项标准化得分（窗口内百分位 0–100）：")
         add()
