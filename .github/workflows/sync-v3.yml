@@ -1,0 +1,57 @@
+name: sync-v3
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch-and-commit
+        run: |
+          python3 - <<'PY'
+          import os, time, urllib.request
+          U = {
+            "state.py": "https://aka.doubaocdn.com/s/LmUj4v7Waw",
+            "cost.py": "https://aka.doubaocdn.com/s/RzeWsvAiOa",
+            "report.py": "https://aka.doubaocdn.com/s/M2jiOXsyN2",
+            "main.py": "https://aka.doubaocdn.com/s/bqgb4u4I6P",
+            "config.json": "https://aka.doubaocdn.com/s/sUsLQUpVhQ",
+            "README.md": "https://aka.doubaocdn.com/s/d6O6XU1wD0",
+          }
+          EXP = {"state.py": 5157, "cost.py": 5634, "report.py": 31360,
+                 "main.py": 21437, "config.json": 4805, "README.md": 22875}
+          os.makedirs("/tmp/u", exist_ok=True)
+          for name, url in U.items():
+              dst = os.path.join("/tmp/u", name)
+              for attempt in range(8):
+                  try:
+                      with urllib.request.urlopen(url, timeout=60) as r:
+                          data = r.read()
+                      open(dst, "wb").write(data)
+                      if len(data) == EXP[name]:
+                          print(name, len(data), "ok")
+                          break
+                      print(name, len(data), "!= expected", EXP[name], "retry")
+                  except Exception as e:
+                      print(name, "err", e, "retry")
+                  time.sleep(3)
+              else:
+                  raise SystemExit("download failed: " + name)
+              assert os.path.getsize(dst) == EXP[name], name
+          print("size ok")
+          PY
+          cp /tmp/u/state.py dlv/state.py
+          cp /tmp/u/cost.py dlv/cost.py
+          cp /tmp/u/report.py dlv/report.py
+          cp /tmp/u/main.py dividend_lowvol_score.py
+          cp /tmp/u/config.json config.json
+          cp /tmp/u/README.md README.md
+          python3 -m py_compile dividend_lowvol_score.py dlv/state.py dlv/cost.py dlv/report.py
+          git rm -q .github/workflows/sync-v3.yml
+          git config user.name "sync-bot"
+          git config user.email "sync@local"
+          git add -A
+          git commit -m "feat(v3): 口径改状态化——同口径3年分位+三档+弹药池二元开关，撤PB分位，新增买入成本KPI"
+          git push
