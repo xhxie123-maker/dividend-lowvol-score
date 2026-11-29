@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-11-29 10:52",
+  "run_at": "2026-11-29 11:46",
   "data_date": "2026-11-27",
   "etfs": [
     {
@@ -7,7 +7,7 @@
       "name": "南方标普中国A股大盘红利低波50ETF",
       "short": "南方红利低波",
       "index": "标普中国A股大盘红利低波50指数",
-      "score": 53.22,
+      "score": 53.4,
       "rating": "中性偏谨慎",
       "coverage": 0.96,
       "data_date": "2026-11-27",
@@ -242,7 +242,7 @@
           "key": "market_env",
           "name": "市场环境与资金趋势",
           "weight": 12,
-          "score": 60.3,
+          "score": 61.81,
           "coverage": 0.833,
           "subs": [
             {
@@ -277,8 +277,8 @@
               "key": "crowding",
               "name": "红利风格拥挤度",
               "weight": 1.5,
-              "status": "proxy",
-              "score": 0.88
+              "status": "live",
+              "score": 10.96
             },
             {
               "key": "style_rel",
@@ -347,7 +347,9 @@
         "fwd_yield": 0.062421,
         "excess20": 0.015046,
         "excess60": 0.221476,
-        "pb": 1.96472
+        "pb": 1.96472,
+        "crowd_share": 0.031121,
+        "crowd_pct": 89.04
       }
     },
     {
@@ -355,7 +357,7 @@
       "name": "易方达中证红利低波动ETF",
       "short": "易方达红利低波",
       "index": "中证红利低波动指数（H30269）",
-      "score": 61.85,
+      "score": 61.99,
       "rating": "中性偏积极",
       "coverage": 0.96,
       "data_date": "2026-11-27",
@@ -590,7 +592,7 @@
           "key": "market_env",
           "name": "市场环境与资金趋势",
           "weight": 12,
-          "score": 63.84,
+          "score": 64.96,
           "coverage": 0.833,
           "subs": [
             {
@@ -625,8 +627,8 @@
               "key": "crowding",
               "name": "红利风格拥挤度",
               "weight": 1.5,
-              "status": "proxy",
-              "score": 3.45
+              "status": "live",
+              "score": 10.96
             },
             {
               "key": "style_rel",
@@ -695,7 +697,9 @@
         "fwd_yield": 0.05098,
         "excess20": -0.019461,
         "excess60": 0.174049,
-        "pb": 1.180168
+        "pb": 1.180168,
+        "crowd_share": 0.031121,
+        "crowd_pct": 89.04
       }
     }
   ]
