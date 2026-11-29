@@ -144,10 +144,5 @@
         "2026-12-31"
       ]
     ]
-  },
-  "barbell": {
-    "monthly_amount": 1000,
-    "growth_secid": "0.159915",
-    "growth_name": "创业板ETF"
   }
 }

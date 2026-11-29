@@ -101,8 +101,7 @@ def write_snapshot(root, payload, data_date, run_at):
     return path
 
 
-def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stats,
-              etf_states=None, barbell_plan=None):
+def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stats, etf_states=None):
     states_map = {etf["code"]: st for etf, st in (etf_states or [])}
     path = os.path.join(root, "logs", "{}.md".format(data_date))
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -211,22 +210,6 @@ def write_log(root, all_series, alerts, data_date, run_at, errors, coverage_stat
         add("- **{}（{}）**：综合评分 {} → {}，参考仓位 {}；{}".format(
             etf["short"], etf["code"], num_fmt(r["score"], 1), t["label"], t["position"], t["action"]))
     add()
-    if barbell_plan:
-        add()
-        add("### 哑铃式定投指令（计划 {} 元/月）".format(int(barbell_plan.get("amount", 1000))))
-        add()
-        add("- 总仓系数：防御端评分档位 {} → k={:.2f}，本月投入 **{:.0f} 元**".format(
-            barbell_plan.get("tier"), barbell_plan.get("k", 0), barbell_plan.get("total", 0)))
-        add("- 风格分位 {}：防御端权重 w_def={:.0%} → 防御端 {:.0f} 元 / 进攻端 创业板ETF(159915) {:.0f} 元".format(
-            "—" if barbell_plan.get("style_pct") is None
-            else "{:.1f}".format(barbell_plan["style_pct"]),
-            barbell_plan.get("w_def", 0), barbell_plan.get("def_amt", 0),
-            barbell_plan.get("growth_amt", 0)))
-        add("- 防御端拆分：515450 {:.0f} 元 + 563020 {:.0f} 元（各一半）；进攻端按开盘价买入".format(
-            barbell_plan.get("def_amt", 0) / 2.0, barbell_plan.get("def_amt", 0) / 2.0))
-        add("- 执行口径：本月末收盘确认信号 → 次月首个交易日开盘买入；只买不卖，E 档当月只投 25% 且全给防御端。"
-            "规则与回测见 `backtest/barbell.md`。")
-        add()
     add("调档规则：跨档且连续 5 个交易日维持新档位才执行，单日跳档视为噪声；A–D 档只调仓位，不改买卖时点；E 档为强卖出信号，一旦确认按动作要点降仓。")
     add("回测提示：A–D 档位与未来收益并非严格单调（详见回测报告第二节），A–D 只做相邻档 ±20 个百分点的温和倾斜，不做反向操作；E 档阈值 35 来自操作语义而非回测最优点，样本少，结论只作方向参考。")
     add()
