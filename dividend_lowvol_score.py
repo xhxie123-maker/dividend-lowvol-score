@@ -19,6 +19,7 @@ from dlv import ext, feed, gate, model, pit, pitbt, pxfix, report, upgrade
 from dlv import style as stylebt
 from dlv import merge as mergebt
 from dlv import cost as costbt
+from dlv import risk as riskbt
 from dlv.action import action_of
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -415,6 +416,18 @@ def main():
             print("[OK] 共线性合成检验 {}".format(os.path.relpath(p6, ROOT)), flush=True)
             p7 = costbt.write(ROOT, all_series, data_date)
             print("[OK] 买入成本 KPI {}".format(os.path.relpath(p7, ROOT)), flush=True)
+            for etf, _rows in all_series:
+                try:
+                    px_state = riskbt.sync_px(ROOT, etf)
+                    if px_state != "fresh":
+                        print("[WARN] {} 前复权缓存未更新（{}），沿用上一份成功序列".format(
+                            etf["code"], px_state), file=sys.stderr, flush=True)
+                except Exception as exc:      # noqa: BLE001
+                    print("[WARN] {} 前复权缓存同步失败：{}".format(etf["code"], exc),
+                          file=sys.stderr, flush=True)
+            p8, _, risk_res = riskbt.write(ROOT, all_series, data_date)
+            print("[OK] 基准对照与风险预算 {}".format(os.path.relpath(p8, ROOT)), flush=True)
+            report.write_risk_dashboard(ROOT, risk_res, data_date)
         except Exception as exc:
             errors.append("回测失败：{}".format(exc))
             print("[ERR] 回测 {}".format(exc), file=sys.stderr, flush=True)

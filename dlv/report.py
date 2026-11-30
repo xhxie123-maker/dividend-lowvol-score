@@ -550,8 +550,75 @@ h3{font-size:15px;margin:26px 0 10px}
 <div class="box"><ul>{{SRC}}</ul></div>
 <h3>日志存档</h3>
 <div class="box"><ul>{{LOGS}}</ul></div>
-<p class="note">评分为**状态描述**，不预测未来收益。体系：股息吸引力 20 / 分红质量 20 / 低波动 20 / 估值 14（仅作横向比较，PB 分位已撤）/ 盈利与财务质量 14 / 市场环境 12；子项统一用窗口内百分位标准化。对外主展示「同口径 3 年历史分位」（同一次重算覆盖全历史，改权重不会让分数虚涨），三档按分位切前 20% / 中间 60% / 后 20%，仓位不由分数连续决定，只由弹药池二元开关（拥挤度分位 ≥85、250 日回撤 >15%、高风险预警）决定。数据全部来自公开免费接口；成分股财务为前十大持仓加权代理。风险预警独立于评分。不构成投资建议。源码、回测与逐日日志：<a href="https://github.com/{{REPO}}">github.com/{{REPO}}</a></p>
+<p class="note">评分为**状态描述**，不预测未来收益。体系：股息吸引力 20 / 分红质量 20 / 低波动 20 / 估值 14（仅作横向比较，PB 分位已撤）/ 盈利与财务质量 14 / 市场环境 12；子项统一用窗口内百分位标准化。对外主展示「同口径 3 年历史分位」（同一次重算覆盖全历史，改权重不会让分数虚涨），三档按分位切前 20% / 中间 60% / 后 20%。**仓位不预测涨跌**：满 beta 起步，按 15% 目标波动缩放（20 日已实现波动，月度调仓，上限 100%）；评分分位与拥挤度 ≥85 预警只作提示、不决定买卖（回测显示「分位 ≥70 才在场」的门槛换标的不成立，拥挤降档会降低夏普）。数据全部来自公开免费接口；成分股财务为前十大持仓加权代理。风险预警独立于评分。不构成投资建议。源码、回测与逐日日志：<a href="https://github.com/{{REPO}}">github.com/{{REPO}}</a></p>
 </div>
 </body>
 </html>
 """
+
+
+RISK_A = "<!--RISK:START-->"
+RISK_B = "<!--RISK:END-->"
+RISK_RULES = ["买入持有", "波动目标 15%", "评分高分位持有（趋势版）", "趋势确认 + 波动目标 15%", "MA200 趋势"]
+
+
+def write_risk_dashboard(root, res, data_date):
+    """看板插入「跟随市场」执行口径块。幂等：先删旧块再插，位置固定在日志存档之前。"""
+    import re
+
+    path = os.path.join(root, "docs", "index.html")
+    if not os.path.exists(path) or not res:
+        return None
+    with open(path, "r", encoding="utf-8") as fh:
+        html = fh.read()
+    html = re.sub(re.escape(RISK_A) + r".*?" + re.escape(RISK_B), "", html, flags=re.S)
+
+    codes = sorted(res)
+    muted = '<span style="color:#64748b;font-size:12px">'
+
+    rows = []
+    for c in codes:
+        d = res[c]
+        nw = d["now"]
+        v = "—" if nw["vol20"] is None else "{:.1f}%".format(nw["vol20"] * 100)
+        base = "—" if nw["base"] is None else "{:.0%}".format(nw["base"])
+        trend = "—" if nw.get("trend") is None else ("在场" if nw["trend"] else "不在场")
+        pct = "—" if nw.get("pct") is None else "{:.0f}%".format(nw["pct"])
+        gate = "开放" if nw["ammo"] else "拥挤"
+        rows.append("<tr><td>{} {}</td><td>{}</td><td><b>{}</b></td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
+            d["short"], muted + c + "</span>", v, base, gate, pct, trend))
+
+    head = "".join("<th>{}</th>".format(res[c]["short"]) for c in codes)
+    body = []
+    for nm in RISK_RULES:
+        tds = []
+        for c in codes:
+            k = res[c]["rules"].get(nm, (None,))[0]
+            if not k or k.get("sharpe") is None:
+                tds.append("<td>—</td>")
+            else:
+                tds.append("<td>{:.2f}<br>回撤 {:.1f}%</td>".format(k["sharpe"], k["mdd"] * 100))
+        body.append("<tr><td>{}</td>{}</tr>".format(nm, "".join(tds)))
+
+    block = [
+        RISK_A,
+        "<h3>跟随市场：目标仓位与基准对照（不做方向预测）</h3>",
+        '<p class="cap">评分不判断涨跌、也不决定买卖。执行口径 = 满 beta 起步，按 20 日已实现波动把仓位缩放到 15% 目标波动，'
+        '月度调仓、上限 100%、不加杠杆；拥挤度与评分分位只作提示（拥挤降档实测降低夏普，已否决；'
+        '「分位 ≥70 才在场」在两只标的上最优门槛不一致，只列为参考）。下方对照含 5bp 单边成本，单元格为 夏普 / 最大回撤。</p>',
+        '<table class="tbl small"><thead><tr><th>标的</th><th>20 日已实现波动</th><th>目标仓位（主推）</th>'
+        '<th>拥挤度提示</th><th>评分分位</th><th>趋势确认（参考）</th></tr></thead><tbody>',
+        "".join(rows),
+        "</tbody></table>",
+        '<table class="tbl small"><thead><tr><th>规则</th>' + head + "</tr></thead><tbody>",
+        "".join(body),
+        "</tbody></table>",
+        RISK_B,
+        "",
+    ]
+    if "<h3>日志存档</h3>" in html:
+        html = html.replace("<h3>日志存档</h3>", "\n".join(block) + "<h3>日志存档</h3>", 1)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(html)
+    return path
+
