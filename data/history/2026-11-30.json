@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-11-30 19:33",
+  "run_at": "2026-12-01 05:28",
   "data_date": "2026-11-30",
   "etfs": [
     {
@@ -7,7 +7,7 @@
       "name": "南方标普中国A股大盘红利低波50ETF",
       "short": "南方红利低波",
       "index": "标普中国A股大盘红利低波50指数",
-      "score": 52.82,
+      "score": 51.92,
       "rating": "中性偏谨慎",
       "coverage": 0.979,
       "data_date": "2026-11-30",
@@ -110,7 +110,7 @@
           "key": "low_risk",
           "name": "低波动与风险控制",
           "weight": 20,
-          "score": 72.0,
+          "score": 65.58,
           "coverage": 1.0,
           "subs": [
             {
@@ -118,21 +118,21 @@
               "name": "20 日年化波动率",
               "weight": 3,
               "status": "live",
-              "score": 54.8
+              "score": 37.6
             },
             {
               "key": "vol60",
               "name": "60 日年化波动率",
               "weight": 4,
               "status": "live",
-              "score": 78.8
+              "score": 74.48
             },
             {
               "key": "vol120",
               "name": "120 日年化波动率",
               "weight": 4,
               "status": "live",
-              "score": 71.52
+              "score": 63.52
             },
             {
               "key": "vol250",
@@ -146,7 +146,7 @@
               "name": "最大回撤",
               "weight": 4,
               "status": "live",
-              "score": 63.76
+              "score": 56.88
             },
             {
               "key": "downside",
@@ -242,7 +242,7 @@
           "key": "market_env",
           "name": "市场环境与资金趋势",
           "weight": 12,
-          "score": 57.44,
+          "score": 60.67,
           "coverage": 1.0,
           "subs": [
             {
@@ -257,7 +257,7 @@
               "name": "红利低波相对强弱",
               "weight": 1.5,
               "status": "live",
-              "score": 92.0
+              "score": 98.72
             },
             {
               "key": "flow",
@@ -278,7 +278,7 @@
               "name": "红利风格拥挤度",
               "weight": 1.5,
               "status": "live",
-              "score": 0.96
+              "score": 15.76
             },
             {
               "key": "style_rel",
@@ -306,10 +306,10 @@
         "date": "2026-11-30",
         "close": 1.487,
         "close_raw": 1.487,
-        "amount": 416971391.0,
-        "nav": 1.5003,
-        "nav_date": "2026-11-27",
-        "premium": -0.008865,
+        "amount": 415729065.9,
+        "nav": 1.4895,
+        "nav_date": "2026-11-30",
+        "premium": -0.001678,
         "ttm_div": 0.08,
         "ttm_yield": 0.0538,
         "vol20": 0.144788,
@@ -322,20 +322,20 @@
         "r20": 0.027643,
         "r60": 0.090176,
         "r120": 0.087783,
-        "amount20": 331998358.15,
+        "amount20": 331591172.68,
         "bond10y": 1.584,
-        "bench_amount20": 478429230817.97003,
+        "bench_amount20": 79069740747214.5,
         "mkt_vol": 0.202437,
         "bench_r120": -0.161156,
         "excess120": 0.248939,
         "style_rel": 0.043826,
         "style_ratio": 1.274969,
         "style_slope": 0.166009,
-        "amount_chg": 0.365001,
+        "amount_chg": 0.378059,
         "bond_chg60": -9.94,
         "shares": 13652335104.0,
         "flow_net": -42472765.0,
-        "flow20": -0.004698,
+        "flow20": -0.004704,
         "pe": 13.628875,
         "fin_roe": 9.997321,
         "fin_roa": 4.709599,
@@ -357,8 +357,8 @@
         "excess20": 0.003396,
         "excess60": 0.19754,
         "pb": 1.96472,
-        "crowd_share": null,
-        "crowd_pct": null
+        "crowd_share": 0.029457,
+        "crowd_pct": 84.24
       }
     },
     {
@@ -366,7 +366,7 @@
       "name": "易方达中证红利低波动ETF",
       "short": "易方达红利低波",
       "index": "中证红利低波动指数（H30269）",
-      "score": 64.1,
+      "score": 64.22,
       "rating": "中性偏积极",
       "coverage": 0.979,
       "data_date": "2026-11-30",
@@ -469,7 +469,7 @@
           "key": "low_risk",
           "name": "低波动与风险控制",
           "weight": 20,
-          "score": 56.12,
+          "score": 55.62,
           "coverage": 1.0,
           "subs": [
             {
@@ -477,7 +477,7 @@
               "name": "20 日年化波动率",
               "weight": 3,
               "status": "live",
-              "score": 61.49
+              "score": 59.91
             },
             {
               "key": "vol60",
@@ -491,7 +491,7 @@
               "name": "120 日年化波动率",
               "weight": 4,
               "status": "live",
-              "score": 44.8
+              "score": 43.46
             },
             {
               "key": "vol250",
@@ -601,7 +601,7 @@
           "key": "market_env",
           "name": "市场环境与资金趋势",
           "weight": 12,
-          "score": 61.7,
+          "score": 63.54,
           "coverage": 1.0,
           "subs": [
             {
@@ -637,7 +637,7 @@
               "name": "红利风格拥挤度",
               "weight": 1.5,
               "status": "live",
-              "score": 3.45
+              "score": 15.76
             },
             {
               "key": "style_rel",
@@ -665,10 +665,10 @@
         "date": "2026-11-30",
         "close": 1.218,
         "close_raw": 1.218,
-        "amount": 628326295.0,
-        "nav": 1.2264,
-        "nav_date": "2026-11-27",
-        "premium": -0.006849,
+        "amount": 628523443.8,
+        "nav": 1.2214,
+        "nav_date": "2026-11-30",
+        "premium": -0.002784,
         "ttm_div": 0.048,
         "ttm_yield": 0.039409,
         "vol20": 0.113583,
@@ -681,20 +681,20 @@
         "r20": 0.003295,
         "r60": 0.044597,
         "r120": 0.068421,
-        "amount20": 389069664.95,
+        "amount20": 389738348.81,
         "bond10y": 1.584,
-        "bench_amount20": 478429230817.97003,
+        "bench_amount20": 79069740747214.5,
         "mkt_vol": 0.202437,
         "bench_r120": -0.161156,
         "excess120": 0.229577,
         "style_rel": 0.043826,
         "style_ratio": 1.274969,
         "style_slope": 0.166009,
-        "amount_chg": 0.019442,
+        "amount_chg": 0.021844,
         "bond_chg60": -9.94,
-        "shares": 11417910016.0,
+        "shares": 11460910080.0,
         "flow_net": null,
-        "flow20": 0.028558,
+        "flow20": 0.028509,
         "pe": 7.827312,
         "fin_roe": 9.619497,
         "fin_roa": 2.399279,
@@ -716,8 +716,8 @@
         "excess20": -0.020953,
         "excess60": 0.151961,
         "pb": 1.180168,
-        "crowd_share": null,
-        "crowd_pct": null
+        "crowd_share": 0.029457,
+        "crowd_pct": 84.24
       }
     }
   ]
