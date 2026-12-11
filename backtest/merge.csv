@@ -1,3 +1,3 @@
 dim,mode,members,weights,rho_min,n
-股息吸引力,0.90,cur_yield+yield_pct5+spread,6/4/3,0.912,1141
-盈利与财务质量,0.90,roe+roic,3/3,0.934,2138
+股息吸引力,0.90,cur_yield+yield_pct5+spread,6/4/3,0.912,1145
+盈利与财务质量,0.90,roe+roic,3/3,0.933,2142
