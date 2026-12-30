@@ -1,0 +1,724 @@
+{
+  "run_at": "2026-12-31 00:13",
+  "data_date": "2026-12-30",
+  "etfs": [
+    {
+      "code": "515450",
+      "name": "南方标普中国A股大盘红利低波50ETF",
+      "short": "南方红利低波",
+      "index": "标普中国A股大盘红利低波50指数",
+      "score": 43.91,
+      "rating": "中性偏谨慎",
+      "coverage": 0.979,
+      "data_date": "2026-12-30",
+      "holdings": {
+        "quarter": "2026Q3",
+        "effective": "2026-10-31",
+        "total_weight": 29.11,
+        "count": 10
+      },
+      "dimensions": [
+        {
+          "key": "div_attraction",
+          "name": "股息吸引力",
+          "weight": 20,
+          "score": 20.73,
+          "coverage": 1.0,
+          "subs": [
+            {
+              "key": "cur_yield",
+              "name": "当前股息率",
+              "weight": 6,
+              "status": "live",
+              "score": 16.4
+            },
+            {
+              "key": "avg3_yield",
+              "name": "3 年平均股息率",
+              "weight": 5,
+              "status": "live",
+              "score": 52.22
+            },
+            {
+              "key": "yield_pct5",
+              "name": "股息率历史分位数",
+              "weight": 4,
+              "status": "live",
+              "score": 4.97
+            },
+            {
+              "key": "spread",
+              "name": "股债收益差",
+              "weight": 3,
+              "status": "live",
+              "score": 8.4
+            },
+            {
+              "key": "fwd_yield",
+              "name": "预期股息率",
+              "weight": 2,
+              "status": "proxy",
+              "score": 4.97
+            }
+          ]
+        },
+        {
+          "key": "div_quality",
+          "name": "分红质量与可持续性",
+          "weight": 20,
+          "score": 46.77,
+          "coverage": 1.0,
+          "subs": [
+            {
+              "key": "consec_years",
+              "name": "连续现金分红年限",
+              "weight": 4,
+              "status": "live",
+              "score": 70.0
+            },
+            {
+              "key": "payout",
+              "name": "现金分红支付率",
+              "weight": 4,
+              "status": "proxy",
+              "score": 100.0
+            },
+            {
+              "key": "fcf_cover",
+              "name": "自由现金流覆盖率",
+              "weight": 5,
+              "status": "proxy",
+              "score": 11.09
+            },
+            {
+              "key": "dps_growth",
+              "name": "每股股息增长率",
+              "weight": 4,
+              "status": "live",
+              "score": 50.0
+            },
+            {
+              "key": "stability",
+              "name": "分红稳定性",
+              "weight": 3,
+              "status": "live",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "key": "low_risk",
+          "name": "低波动与风险控制",
+          "weight": 20,
+          "score": 68.78,
+          "coverage": 1.0,
+          "subs": [
+            {
+              "key": "vol20",
+              "name": "20 日年化波动率",
+              "weight": 3,
+              "status": "live",
+              "score": 64.16
+            },
+            {
+              "key": "vol60",
+              "name": "60 日年化波动率",
+              "weight": 4,
+              "status": "live",
+              "score": 61.04
+            },
+            {
+              "key": "vol120",
+              "name": "120 日年化波动率",
+              "weight": 4,
+              "status": "live",
+              "score": 74.32
+            },
+            {
+              "key": "vol250",
+              "name": "250 日年化波动率",
+              "weight": 3,
+              "status": "live",
+              "score": 78.08
+            },
+            {
+              "key": "mdd250",
+              "name": "最大回撤",
+              "weight": 4,
+              "status": "live",
+              "score": 58.64
+            },
+            {
+              "key": "downside",
+              "name": "下行波动率",
+              "weight": 2,
+              "status": "live",
+              "score": 86.4
+            }
+          ]
+        },
+        {
+          "key": "valuation",
+          "name": "估值合理性",
+          "weight": 14,
+          "score": 4.79,
+          "coverage": 1.0,
+          "subs": [
+            {
+              "key": "pe_pct",
+              "name": "PE 历史分位数（持仓加权）",
+              "weight": 5,
+              "status": "live",
+              "score": 2.0
+            },
+            {
+              "key": "pb_pct",
+              "name": "PB 历史分位数（持仓加权）",
+              "weight": 4,
+              "status": "observe",
+              "score": 26.56
+            },
+            {
+              "key": "erp",
+              "name": "股权风险溢价（EP − 10Y）",
+              "weight": 5,
+              "status": "live",
+              "score": 7.58
+            }
+          ]
+        },
+        {
+          "key": "financial",
+          "name": "盈利与财务质量",
+          "weight": 14,
+          "score": 56.87,
+          "coverage": 0.857,
+          "subs": [
+            {
+              "key": "roe",
+              "name": "ROE",
+              "weight": 3,
+              "status": "proxy",
+              "score": 63.12
+            },
+            {
+              "key": "roic",
+              "name": "ROA（ROIC 代理，无免费 ROIC）",
+              "weight": 3,
+              "status": "proxy",
+              "score": 62.72
+            },
+            {
+              "key": "ocf_np",
+              "name": "自由现金流/净利润（CFO−CapEx）",
+              "weight": 2.5,
+              "status": "proxy",
+              "score": 52.88
+            },
+            {
+              "key": "debt_ratio",
+              "name": "资产负债率",
+              "weight": 2,
+              "status": "proxy",
+              "score": 35.12
+            },
+            {
+              "key": "np_stability",
+              "name": "净利润增长稳定性",
+              "weight": 1.5,
+              "status": "proxy",
+              "score": 68.36
+            },
+            {
+              "key": "interest_cover",
+              "name": "利息保障倍数（金融股不披露）",
+              "weight": 2,
+              "status": "missing",
+              "score": null
+            }
+          ]
+        },
+        {
+          "key": "market_env",
+          "name": "市场环境与资金趋势",
+          "weight": 12,
+          "score": 66.83,
+          "coverage": 1.0,
+          "subs": [
+            {
+              "key": "bond10y",
+              "name": "10 年期国债收益率",
+              "weight": 2,
+              "status": "live",
+              "score": 95.7
+            },
+            {
+              "key": "rs",
+              "name": "红利低波相对强弱",
+              "weight": 1.5,
+              "status": "live",
+              "score": 99.44
+            },
+            {
+              "key": "flow",
+              "name": "ETF 资金流向",
+              "weight": 2,
+              "status": "observe",
+              "score": 13.95
+            },
+            {
+              "key": "mkt_vol",
+              "name": "市场整体波动率",
+              "weight": 2,
+              "status": "live",
+              "score": 96.48
+            },
+            {
+              "key": "crowding",
+              "name": "红利风格拥挤度",
+              "weight": 1.5,
+              "status": "live",
+              "score": 9.84
+            },
+            {
+              "key": "style_rel",
+              "name": "红利/成长相对强弱",
+              "weight": 3,
+              "status": "live",
+              "score": 40
+            }
+          ]
+        }
+      ],
+      "alerts": [
+        {
+          "level": "中",
+          "title": "最大回撤恶化",
+          "detail": "250 日区间最大回撤 -11.02%，超 -10% 观察线",
+          "kind": "drawdown"
+        }
+      ],
+      "gated": [
+        "flow",
+        "pb_pct"
+      ],
+      "metrics": {
+        "date": "2026-12-30",
+        "close": 1.56,
+        "close_raw": 1.56,
+        "amount": 390904800.0,
+        "nav": 1.5609,
+        "nav_date": "2026-12-30",
+        "premium": -0.000577,
+        "ttm_div": 0.05,
+        "ttm_yield": 0.032051,
+        "vol20": 0.112667,
+        "vol60": 0.125143,
+        "vol120": 0.126127,
+        "vol250": 0.126766,
+        "downside250": 0.078458,
+        "mdd250": -0.110169,
+        "dd250": 0.0,
+        "r20": 0.042781,
+        "r60": 0.126354,
+        "r120": 0.196319,
+        "amount20": 355124231.09,
+        "bond10y": 1.5589,
+        "bench_amount20": 63199842418290.55,
+        "mkt_vol": 0.084933,
+        "bench_r120": -0.175646,
+        "excess120": 0.371965,
+        "style_rel": 0.175438,
+        "style_ratio": 1.45924,
+        "style_slope": 0.260055,
+        "amount_chg": 0.124003,
+        "bond_chg60": -13.1,
+        "shares": 15796335104.0,
+        "flow_net": 38385160.0,
+        "flow20": -0.11104,
+        "pe": 13.952701,
+        "fin_roe": 9.997321,
+        "fin_roa": 4.709599,
+        "fin_ocf_np": 0.85688,
+        "fin_icr": null,
+        "fin_debt": 49.645911,
+        "fin_np_growth": -1.315028,
+        "fin_payout": 0.70128,
+        "fin_np_stab": 18.98498,
+        "fin_coverage": 1.0,
+        "yield_avg3": 0.078483,
+        "yield_pct5": 4.966887,
+        "consec_years": 4,
+        "dps_growth": 0.0,
+        "div_cv": 0.419862,
+        "spread": 0.016462,
+        "erp": 0.056082,
+        "fwd_yield": 0.032051,
+        "excess20": 0.073587,
+        "excess60": 0.219776,
+        "pb": 2.030594,
+        "crowd_share": 0.03183,
+        "crowd_pct": 90.16
+      }
+    },
+    {
+      "code": "563020",
+      "name": "易方达中证红利低波动ETF",
+      "short": "易方达红利低波",
+      "index": "中证红利低波动指数（H30269）",
+      "score": 64.18,
+      "rating": "中性偏积极",
+      "coverage": 0.979,
+      "data_date": "2026-12-30",
+      "holdings": {
+        "quarter": "2026Q3",
+        "effective": "2026-10-31",
+        "total_weight": 25.26,
+        "count": 10
+      },
+      "dimensions": [
+        {
+          "key": "div_attraction",
+          "name": "股息吸引力",
+          "weight": 20,
+          "score": 53.87,
+          "coverage": 1.0,
+          "subs": [
+            {
+              "key": "cur_yield",
+              "name": "当前股息率",
+              "weight": 6,
+              "status": "live",
+              "score": 38.4
+            },
+            {
+              "key": "avg3_yield",
+              "name": "3 年平均股息率",
+              "weight": 5,
+              "status": "live",
+              "score": 69.01
+            },
+            {
+              "key": "yield_pct5",
+              "name": "股息率历史分位数",
+              "weight": 4,
+              "status": "live",
+              "score": 44.93
+            },
+            {
+              "key": "spread",
+              "name": "股债收益差",
+              "weight": 3,
+              "status": "live",
+              "score": 61.27
+            },
+            {
+              "key": "fwd_yield",
+              "name": "预期股息率",
+              "weight": 2,
+              "status": "proxy",
+              "score": 69.18
+            }
+          ]
+        },
+        {
+          "key": "div_quality",
+          "name": "分红质量与可持续性",
+          "weight": 20,
+          "score": 69.02,
+          "coverage": 1.0,
+          "subs": [
+            {
+              "key": "consec_years",
+              "name": "连续现金分红年限",
+              "weight": 4,
+              "status": "live",
+              "score": 45.0
+            },
+            {
+              "key": "payout",
+              "name": "现金分红支付率",
+              "weight": 4,
+              "status": "proxy",
+              "score": 100.0
+            },
+            {
+              "key": "fcf_cover",
+              "name": "自由现金流覆盖率",
+              "weight": 5,
+              "status": "proxy",
+              "score": 36.14
+            },
+            {
+              "key": "dps_growth",
+              "name": "每股股息增长率",
+              "weight": 4,
+              "status": "live",
+              "score": 100.0
+            },
+            {
+              "key": "stability",
+              "name": "分红稳定性",
+              "weight": 3,
+              "status": "live",
+              "score": 73.23
+            }
+          ]
+        },
+        {
+          "key": "low_risk",
+          "name": "低波动与风险控制",
+          "weight": 20,
+          "score": 64.01,
+          "coverage": 1.0,
+          "subs": [
+            {
+              "key": "vol20",
+              "name": "20 日年化波动率",
+              "weight": 3,
+              "status": "live",
+              "score": 83.29
+            },
+            {
+              "key": "vol60",
+              "name": "60 日年化波动率",
+              "weight": 4,
+              "status": "live",
+              "score": 70.06
+            },
+            {
+              "key": "vol120",
+              "name": "120 日年化波动率",
+              "weight": 4,
+              "status": "live",
+              "score": 62.78
+            },
+            {
+              "key": "vol250",
+              "name": "250 日年化波动率",
+              "weight": 3,
+              "status": "live",
+              "score": 44.47
+            },
+            {
+              "key": "mdd250",
+              "name": "最大回撤",
+              "weight": 4,
+              "status": "live",
+              "score": 53.58
+            },
+            {
+              "key": "downside",
+              "name": "下行波动率",
+              "weight": 2,
+              "status": "live",
+              "score": 75.61
+            }
+          ]
+        },
+        {
+          "key": "valuation",
+          "name": "估值合理性",
+          "weight": 14,
+          "score": 71.53,
+          "coverage": 1.0,
+          "subs": [
+            {
+              "key": "pe_pct",
+              "name": "PE 历史分位数（持仓加权）",
+              "weight": 5,
+              "status": "live",
+              "score": 73.8
+            },
+            {
+              "key": "pb_pct",
+              "name": "PB 历史分位数（持仓加权）",
+              "weight": 4,
+              "status": "observe",
+              "score": 40.72
+            },
+            {
+              "key": "erp",
+              "name": "股权风险溢价（EP − 10Y）",
+              "weight": 5,
+              "status": "live",
+              "score": 69.26
+            }
+          ]
+        },
+        {
+          "key": "financial",
+          "name": "盈利与财务质量",
+          "weight": 14,
+          "score": 63.08,
+          "coverage": 0.857,
+          "subs": [
+            {
+              "key": "roe",
+              "name": "ROE",
+              "weight": 3,
+              "status": "proxy",
+              "score": 93.71
+            },
+            {
+              "key": "roic",
+              "name": "ROA（ROIC 代理，无免费 ROIC）",
+              "weight": 3,
+              "status": "proxy",
+              "score": 76.05
+            },
+            {
+              "key": "ocf_np",
+              "name": "自由现金流/净利润（CFO−CapEx）",
+              "weight": 2.5,
+              "status": "proxy",
+              "score": 39.22
+            },
+            {
+              "key": "debt_ratio",
+              "name": "资产负债率",
+              "weight": 2,
+              "status": "proxy",
+              "score": 5.69
+            },
+            {
+              "key": "np_stability",
+              "name": "净利润增长稳定性",
+              "weight": 1.5,
+              "status": "proxy",
+              "score": 92.13
+            },
+            {
+              "key": "interest_cover",
+              "name": "利息保障倍数（金融股不披露）",
+              "weight": 2,
+              "status": "missing",
+              "score": null
+            }
+          ]
+        },
+        {
+          "key": "market_env",
+          "name": "市场环境与资金趋势",
+          "weight": 12,
+          "score": 66.28,
+          "coverage": 1.0,
+          "subs": [
+            {
+              "key": "bond10y",
+              "name": "10 年期国债收益率",
+              "weight": 2,
+              "status": "live",
+              "score": 95.7
+            },
+            {
+              "key": "rs",
+              "name": "红利低波相对强弱",
+              "weight": 1.5,
+              "status": "live",
+              "score": 98.87
+            },
+            {
+              "key": "flow",
+              "name": "ETF 资金流向",
+              "weight": 2,
+              "status": "observe",
+              "score": null
+            },
+            {
+              "key": "mkt_vol",
+              "name": "市场整体波动率",
+              "weight": 2,
+              "status": "live",
+              "score": 94.17
+            },
+            {
+              "key": "crowding",
+              "name": "红利风格拥挤度",
+              "weight": 1.5,
+              "status": "live",
+              "score": 9.84
+            },
+            {
+              "key": "style_rel",
+              "name": "红利/成长相对强弱",
+              "weight": 3,
+              "status": "live",
+              "score": 40
+            }
+          ]
+        }
+      ],
+      "alerts": [
+        {
+          "level": "中",
+          "title": "最大回撤恶化",
+          "detail": "250 日区间最大回撤 -12.42%，超 -10% 观察线",
+          "kind": "drawdown"
+        }
+      ],
+      "gated": [
+        "flow",
+        "pb_pct"
+      ],
+      "metrics": {
+        "date": "2026-12-30",
+        "close": 1.236,
+        "close_raw": 1.236,
+        "amount": 355469892.0,
+        "nav": 1.2369,
+        "nav_date": "2026-12-30",
+        "premium": -0.000728,
+        "ttm_div": 0.048,
+        "ttm_yield": 0.038835,
+        "vol20": 0.089346,
+        "vol60": 0.122094,
+        "vol120": 0.127212,
+        "vol250": 0.128508,
+        "downside250": 0.082352,
+        "mdd250": -0.124155,
+        "dd250": 0.0,
+        "r20": 0.026578,
+        "r60": 0.060944,
+        "r120": 0.148699,
+        "amount20": 316741477.82,
+        "bond10y": 1.5589,
+        "bench_amount20": 63199842418290.55,
+        "mkt_vol": 0.084933,
+        "bench_r120": -0.175646,
+        "excess120": 0.324345,
+        "style_rel": 0.175438,
+        "style_ratio": 1.45924,
+        "style_slope": 0.260055,
+        "amount_chg": -0.203829,
+        "bond_chg60": -13.1,
+        "shares": 10727909888.0,
+        "flow_net": null,
+        "flow20": null,
+        "pe": 7.897041,
+        "fin_roe": 9.619497,
+        "fin_roa": 2.399279,
+        "fin_ocf_np": 0.785539,
+        "fin_icr": null,
+        "fin_debt": 78.299839,
+        "fin_np_growth": -0.319545,
+        "fin_payout": 0.45597,
+        "fin_np_stab": 4.723042,
+        "fin_coverage": 1.0,
+        "yield_avg3": 0.039272,
+        "yield_pct5": 44.930417,
+        "consec_years": 2,
+        "dps_growth": 0.307902,
+        "div_cv": 0.080325,
+        "spread": 0.023246,
+        "erp": 0.111041,
+        "fwd_yield": 0.050485,
+        "excess20": 0.057385,
+        "excess60": 0.154367,
+        "pb": 1.162954,
+        "crowd_share": 0.03183,
+        "crowd_pct": 90.16
+      }
+    }
+  ]
+}
