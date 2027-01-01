@@ -1,5 +1,5 @@
 {
-  "run_at": "2027-01-01 00:29",
+  "run_at": "2027-01-02 00:46",
   "data_date": "2026-12-31",
   "etfs": [
     {
@@ -7,7 +7,7 @@
       "name": "南方标普中国A股大盘红利低波50ETF",
       "short": "南方红利低波",
       "index": "标普中国A股大盘红利低波50指数",
-      "score": 43.78,
+      "score": 43.7,
       "rating": "中性偏谨慎",
       "coverage": 0.979,
       "data_date": "2026-12-31",
@@ -161,7 +161,7 @@
           "key": "valuation",
           "name": "估值合理性",
           "weight": 14,
-          "score": 4.58,
+          "score": 4.03,
           "coverage": 1.0,
           "subs": [
             {
@@ -169,21 +169,21 @@
               "name": "PE 历史分位数（持仓加权）",
               "weight": 5,
               "status": "live",
-              "score": 2.0
+              "score": 1.92
             },
             {
               "key": "pb_pct",
               "name": "PB 历史分位数（持仓加权）",
               "weight": 4,
               "status": "observe",
-              "score": 26.56
+              "score": 26.24
             },
             {
               "key": "erp",
               "name": "股权风险溢价（EP − 10Y）",
               "weight": 5,
               "status": "live",
-              "score": 7.16
+              "score": 6.13
             }
           ]
         },
@@ -333,10 +333,10 @@
         "style_slope": 0.207168,
         "amount_chg": 0.153784,
         "bond_chg60": -12.23,
-        "shares": null,
+        "shares": 15834834944.0,
         "flow_net": -87446779.0,
         "flow20": -0.115692,
-        "pe": 13.952701,
+        "pe": 14.093122,
         "fin_roe": 9.997321,
         "fin_roa": 4.709599,
         "fin_ocf_np": 0.85688,
@@ -352,11 +352,11 @@
         "dps_growth": 0.0,
         "div_cv": 0.419862,
         "spread": 0.016617,
-        "erp": 0.05603,
+        "erp": 0.055316,
         "fwd_yield": 0.032258,
         "excess20": 0.056437,
         "excess60": 0.182423,
-        "pb": 2.030594,
+        "pb": 2.051747,
         "crowd_share": 0.032747,
         "crowd_pct": 92.08
       }
@@ -366,7 +366,7 @@
       "name": "易方达中证红利低波动ETF",
       "short": "易方达红利低波",
       "index": "中证红利低波动指数（H30269）",
-      "score": 64.57,
+      "score": 64.39,
       "rating": "中性偏积极",
       "coverage": 0.979,
       "data_date": "2026-12-31",
@@ -520,7 +520,7 @@
           "key": "valuation",
           "name": "估值合理性",
           "weight": 14,
-          "score": 71.41,
+          "score": 70.15,
           "coverage": 1.0,
           "subs": [
             {
@@ -528,21 +528,21 @@
               "name": "PE 历史分位数（持仓加权）",
               "weight": 5,
               "status": "live",
-              "score": 73.69
+              "score": 72.2
             },
             {
               "key": "pb_pct",
               "name": "PB 历史分位数（持仓加权）",
               "weight": 4,
               "status": "observe",
-              "score": 40.66
+              "score": 39.31
             },
             {
               "key": "erp",
               "name": "股权风险溢价（EP − 10Y）",
               "weight": 5,
               "status": "live",
-              "score": 69.12
+              "score": 68.1
             }
           ]
         },
@@ -692,10 +692,10 @@
         "style_slope": 0.207168,
         "amount_chg": -0.175805,
         "bond_chg60": -12.23,
-        "shares": null,
+        "shares": 10725910016.0,
         "flow_net": null,
         "flow20": null,
-        "pe": 7.897041,
+        "pe": 7.918219,
         "fin_roe": 9.619497,
         "fin_roa": 2.399279,
         "fin_ocf_np": 0.785539,
@@ -711,11 +711,11 @@
         "dps_growth": 0.307205,
         "div_cv": 0.08025,
         "spread": 0.023479,
-        "erp": 0.110989,
+        "erp": 0.11065,
         "fwd_yield": 0.050856,
         "excess20": 0.039908,
         "excess60": 0.116876,
-        "pb": 1.162954,
+        "pb": 1.165191,
         "crowd_share": 0.032747,
         "crowd_pct": 92.08
       }
